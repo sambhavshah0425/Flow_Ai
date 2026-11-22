@@ -4,36 +4,28 @@ import { RevealBlock } from './MotionPrimitives';
 
 const FAQS = [
   {
-    q: 'Does FlowForge OS require paid OpenAI or Gemini API keys?',
-    a: 'No. Gemini has been removed from the runtime. The Local AI node, Chat with Qwen, AI Copilot modal, and RAG embedding nodes run through your local Ollama service at zero per token cost.'
+    q: 'Does FlowForge Relay require paid OpenAI, Anthropic, or cloud API keys?',
+    a: 'No. The runtime is 100% cloud-token free. The Local AI node, Qwen Copilot bot, and RAG vector embedding nodes execute through your local Ollama server at $0 per-token cost.'
   },
   {
     q: 'Which local models work out of the box?',
-    a: 'The backend defaults to qwen3:1.7b for 8 GB CPU machines and supports qwen3:4b via OLLAMA_MODEL in backend/.env. Document embeddings default to the local Qwen embedding model and fall back automatically when not installed.'
+    a: 'The engine defaults to qwen3:1.7b for 8 GB RAM machines and supports flowforge-copilot, flowforge-qwen, or qwen3:4b via backend/.env. PDF embeddings default to qwen3-embedding:0.6b with an automatic offline keyword fallback.'
   },
   {
-    q: 'Do I need MongoDB running just to test workflows?',
-    a: 'No. When MongoDB is unreachable at 127.0.0.1:27017 in development, the backend automatically switches into In Memory mode so you can sign up, build flows, save secrets, and execute DAGs right away.'
+    q: 'Can Relay run without MongoDB installed?',
+    a: 'Yes. If MongoDB is unreachable at 127.0.0.1:27017, the server automatically launches in In-Memory mode so you can build, test, and execute DAGs immediately without database setup.'
   },
   {
-    q: 'How are API keys and SMTP passwords stored?',
-    a: 'Secrets are encrypted on the server using AES 256 GCM with random 12 byte initialization vectors and auth tags. Plaintext values decrypt in server memory only while an active execution resolves {{secrets.KEY}}.'
+    q: 'How are API keys and SMTP passwords stored securely?',
+    a: 'All secrets are encrypted with AES-256-GCM using random 12-byte initialization vectors and authentication tags. Plaintext values are injected only into server RAM during active workflow execution.'
   },
   {
-    q: 'How does the engine prevent loops and unsafe API requests?',
-    a: 'Kahn topological sorting rejects any graph containing a cycle before nodes run. On REST API nodes, the SSRF guard blocks loopback, private subnets, and cloud metadata endpoints such as 169.254.169.254.'
+    q: 'How does the Kahn DAG engine prevent cyclic infinite loops?',
+    a: 'Every workflow is parsed and topologically sorted using Kahn’s algorithm prior to execution. If a loop is detected, it fails immediately with an actionable error. Independent sibling nodes run in parallel.'
   },
   {
-    q: 'How does Chat with Qwen differ from the AI Copilot modal?',
-    a: 'Chat with Qwen runs inside the Workflow Builder, warms Ollama in the background, asks one clarifying question when details are missing, verifies email recipients against your message, and iteratively updates your active canvas.'
-  },
-  {
-    q: 'Can workflows branch based on AI output or HTTP status codes?',
-    a: 'Yes. The Condition node supports 15 comparison operators including equals, contains, regex, and numeric comparisons, routing execution down true or false handles while skipping untaken branches.'
-  },
-  {
-    q: 'What happens if Ollama is offline when a RAG workflow runs?',
-    a: 'Embed and Retrieve nodes include a deterministic keyword hash embedding fallback so document chunking and retrieval still succeed, while the Chat with Qwen panel status badge shows offline setup instructions.'
+    q: 'Can workflows branch based on condition rules and AI reasoning?',
+    a: 'Yes. The Condition node evaluates 15 comparison operators (equals, contains, regex, numeric comparisons) and routes execution down true or false handles while automatically skipping untaken branches.'
   }
 ];
 
@@ -44,13 +36,13 @@ export function FaqSection() {
     <section
       id="faq"
       aria-labelledby="faq-heading"
-      className="bg-[#000000] py-20 px-4 sm:px-6"
+      className="bg-[#050507] py-24 px-4 sm:px-6 border-t border-white/[0.06] text-white"
     >
       <div className="max-w-4xl mx-auto space-y-12">
-        <RevealBlock className="space-y-4 max-w-[680px]">
-          <p className="caption-3 text-[#9B9B9B] uppercase tracking-wider">Frequently asked questions</p>
-          <h2 id="faq-heading" className="heading-2 text-white">
-            Technical answers before you deploy
+        <RevealBlock className="text-center max-w-2xl mx-auto space-y-4">
+          <p className="text-xs font-mono uppercase tracking-widest text-[#CCFF00]">Knowledge Base</p>
+          <h2 id="faq-heading" className="text-3xl sm:text-5xl font-semibold tracking-tight">
+            Frequently Asked Questions
           </h2>
         </RevealBlock>
 
@@ -63,7 +55,9 @@ export function FaqSection() {
             return (
               <div
                 key={item.q}
-                className="bg-[#181818] border border-[#272727] rounded-2xl overflow-hidden"
+                className={`bg-[#0D0D10] border rounded-2xl overflow-hidden transition-colors ${
+                  isOpen ? 'border-[#CCFF00]/40' : 'border-white/[0.08] hover:border-white/20'
+                }`}
               >
                 <h3>
                   <button
@@ -72,22 +66,24 @@ export function FaqSection() {
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => setOpenIdx(isOpen ? -1 : idx)}
-                    className="w-full text-left p-6 flex items-center justify-between gap-4 hover:bg-[#1F1F1F] lp-interactive focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    className="w-full text-left p-6 flex items-center justify-between gap-4 transition-colors"
                   >
-                    <span className="title-3 text-white">{item.q}</span>
+                    <span className={`text-base font-medium tracking-tight ${isOpen ? 'text-[#CCFF00]' : 'text-white'}`}>
+                      {item.q}
+                    </span>
                     <CaretDown
                       size={18}
                       weight="bold"
                       aria-hidden="true"
-                      className={`text-[#9B9B9B] shrink-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        isOpen ? 'rotate-180 text-white' : ''
+                      className={`text-zinc-500 shrink-0 transition-transform duration-300 ${
+                        isOpen ? 'rotate-180 text-[#CCFF00]' : ''
                       }`}
                     />
                   </button>
                 </h3>
                 {isOpen && (
-                  <div id={panelId} role="region" aria-labelledby={btnId} className="px-6 pb-6">
-                    <p className="body-6 text-[#9B9B9B]">{item.a}</p>
+                  <div id={panelId} role="region" aria-labelledby={btnId} className="px-6 pb-6 text-sm text-zinc-400 leading-relaxed">
+                    <p>{item.a}</p>
                   </div>
                 )}
               </div>

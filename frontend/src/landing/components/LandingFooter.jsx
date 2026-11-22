@@ -1,95 +1,75 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { FlowArrow, GithubLogo, X } from '@phosphor-icons/react';
+import { FlowArrow, GithubLogo } from '@phosphor-icons/react';
 
 const PRODUCT_LINKS = [
-  { label: 'Benefits', href: '#benefits' },
-  { label: 'Preview', href: '#preview' },
-  { label: 'How it works', href: '#how-it-works' },
-  { label: 'Nodes', href: '#nodes' },
+  { label: 'Simulation', href: '#preview' },
+  { label: 'Architecture', href: '#architecture' },
+  { label: 'Pipeline', href: '#how-it-works' },
   { label: 'Pricing', href: '#pricing' },
   { label: 'FAQ', href: '#faq' }
 ];
 
-const CONSENT_KEY = 'flowforge_storage_notice_ack';
-
 export function LandingFooter() {
-  const [showNotice, setShowNotice] = useState(false);
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(CONSENT_KEY);
-      if (!saved) setShowNotice(true);
-    } catch {
-      setShowNotice(false);
-    }
-  }, []);
-
-  const acknowledgeNotice = () => {
-    try {
-      window.localStorage.setItem(CONSENT_KEY, 'accepted');
-    } catch {
-      // Ignore storage failures
-    }
-    setShowNotice(false);
-  };
-
   return (
-    <footer className="bg-[#000000] py-16 px-4 sm:px-6">
-      <div className="max-w-6xl mx-auto bg-[#181818] border border-[#272727] rounded-3xl p-8 space-y-8">
+    <footer className="bg-[#000000] py-16 px-4 sm:px-6 border-t border-white/[0.06] text-white">
+      <div className="max-w-6xl mx-auto space-y-12">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-          <div className="space-y-2 max-w-md">
-            <div className="flex items-center gap-2">
-              <span className="w-8 h-8 rounded-lg bg-white text-black flex items-center justify-center shrink-0">
+          <div className="space-y-3 max-w-md">
+            <div className="flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-lg bg-black border border-white/20 text-[#CCFF00] flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(204,255,0,0.25)]">
                 <FlowArrow size={18} weight="bold" aria-hidden="true" />
               </span>
-              <span className="title-3 text-white">FlowForge OS</span>
+              <span className="text-base font-bold text-white tracking-tight">
+                FlowForge <span className="text-[#CCFF00] font-mono text-xs uppercase px-1.5 py-0.5 rounded bg-[#CCFF00]/10 border border-[#CCFF00]/30">Relay</span>
+              </span>
             </div>
-            <p className="caption-2 text-[#9B9B9B]">
-              Visual DAG workflow orchestration powered locally by Qwen through Ollama.
+            <p className="text-xs text-zinc-400 font-normal leading-relaxed">
+              Autonomous DAG workflow orchestration and reasoning pipelines powered locally by Qwen through Ollama.
             </p>
           </div>
 
-          <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-4">
+          {/* Status Beacon */}
+          <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[#0D0D10] border border-white/10 w-fit">
+            <span className="flex h-2 w-2 relative">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#CCFF00] opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#CCFF00]" />
+            </span>
+            <span className="text-[11px] font-mono text-zinc-300">
+              All systems operational :: local engine ready
+            </span>
+          </div>
+
+          <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-5">
             {PRODUCT_LINKS.map((link) => (
               <a
                 key={link.label}
                 href={link.href}
-                className="caption-1 text-[#9B9B9B] hover:text-white lp-interactive focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white rounded"
+                className="text-xs text-zinc-400 hover:text-white transition-colors"
               >
                 {link.label}
               </a>
             ))}
             <Link
               to="/login"
-              className="caption-1 text-[#9B9B9B] hover:text-white lp-interactive focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white rounded"
+              className="text-xs text-zinc-400 hover:text-white transition-colors"
             >
               Sign in
             </Link>
           </nav>
         </div>
 
-        <div className="bg-[#000000] border border-[#272727] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="pt-8 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-zinc-500 font-mono">
           <div className="flex flex-wrap items-center gap-4">
-            <Link
-              to="/privacy"
-              className="caption-4 text-[#9B9B9B] hover:text-white lp-interactive focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white rounded"
-            >
-              Privacy policy
+            <Link to="/privacy" className="hover:text-zinc-300 transition-colors">
+              Privacy Policy
             </Link>
-            <Link
-              to="/terms"
-              className="caption-4 text-[#9B9B9B] hover:text-white lp-interactive focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white rounded"
-            >
-              Terms of service
+            <span>·</span>
+            <Link to="/terms" className="hover:text-zinc-300 transition-colors">
+              Terms of Service
             </Link>
-            <button
-              type="button"
-              onClick={() => setShowNotice(true)}
-              className="caption-4 text-[#9B9B9B] hover:text-white lp-interactive focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white rounded"
-            >
-              Storage notice
-            </button>
+            <span>·</span>
+            <span>MIT License</span>
           </div>
 
           <div className="flex items-center gap-4">
@@ -98,51 +78,14 @@ export function LandingFooter() {
               target="_blank"
               rel="noreferrer"
               aria-label="FlowForge OS GitHub repository"
-              className="inline-flex items-center gap-2 caption-4 text-[#9B9B9B] hover:text-white lp-interactive focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white rounded"
+              className="flex items-center gap-2 text-zinc-400 hover:text-white transition-colors"
             >
-              <GithubLogo size={16} weight="regular" aria-hidden="true" />
+              <GithubLogo size={16} />
               <span>GitHub</span>
             </a>
-            <span className="caption-5 text-[#737373]">MIT License · FlowForge Team</span>
           </div>
         </div>
       </div>
-
-      {showNotice && (
-        <aside
-          aria-label="Essential local storage notice"
-          className="fixed bottom-4 inset-x-4 sm:left-auto sm:right-4 z-50 sm:max-w-sm bg-[#181818] border border-[#313131] rounded-2xl p-4 space-y-3"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <p className="caption-2 text-[#9B9B9B]">
-              FlowForge OS uses essential local storage only for authentication tokens and UI preferences. No tracking cookies are set.
-            </p>
-            <button
-              type="button"
-              onClick={acknowledgeNotice}
-              aria-label="Dismiss storage notice"
-              className="w-6 h-6 rounded bg-[#272727] text-white flex items-center justify-center shrink-0 lp-interactive focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              <X size={12} weight="bold" aria-hidden="true" />
-            </button>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={acknowledgeNotice}
-              className="py-2 px-3 rounded-lg bg-white text-black hover:bg-[#E5E5E5] button-xsm lp-interactive focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              Got it
-            </button>
-            <Link
-              to="/privacy"
-              className="caption-4 text-[#9B9B9B] hover:text-white lp-interactive focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white rounded"
-            >
-              Read privacy policy
-            </Link>
-          </div>
-        </aside>
-      )}
     </footer>
   );
 }

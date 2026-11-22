@@ -1,21 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { ArrowRight, FlowArrow } from '@phosphor-icons/react';
-import { BASE_EASE } from './MotionPrimitives';
+import { ArrowRight, FlowArrow, Sparkle } from '@phosphor-icons/react';
 
 const NAV_ITEMS = [
-  { id: 'benefits', label: 'Benefits' },
-  { id: 'preview', label: 'Preview' },
-  { id: 'nodes', label: 'Nodes' },
+  { id: 'preview', label: 'Simulation' },
+  { id: 'architecture', label: 'Architecture' },
+  { id: 'how-it-works', label: 'Pipeline' },
   { id: 'pricing', label: 'Pricing' },
   { id: 'faq', label: 'FAQ' }
 ];
 
 export function LandingNavbar() {
-  const [activeId, setActiveId] = useState('benefits');
+  const [activeId, setActiveId] = useState('preview');
   const [menuOpen, setMenuOpen] = useState(false);
-  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     const sections = NAV_ITEMS.map((item) => document.getElementById(item.id)).filter(Boolean);
@@ -37,155 +34,109 @@ export function LandingNavbar() {
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') setMenuOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [menuOpen]);
-
   return (
-    <>
-      <header className="fixed top-4 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
-        <nav
-          aria-label="Primary navigation"
-          className="pointer-events-auto w-full md:w-fit bg-[#181818]/85 backdrop-blur-xl border border-[#272727] rounded-2xl p-2 flex items-center justify-between gap-4"
+    <header className="fixed top-4 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
+      <nav
+        aria-label="Primary navigation"
+        className="pointer-events-auto w-full md:w-fit bg-[#0A0A0C]/85 backdrop-blur-xl border border-white/10 rounded-2xl p-2 flex items-center justify-between gap-4 shadow-2xl"
+      >
+        <a
+          href="#top"
+          className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-white hover:text-[#CCFF00] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#CCFF00]"
         >
-          <a
-            href="#top"
-            className="flex items-center gap-2 px-2 py-1 rounded-lg text-white lp-interactive focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          >
-            <span className="w-8 h-8 rounded-lg bg-white text-black flex items-center justify-center shrink-0">
-              <FlowArrow size={18} weight="bold" aria-hidden="true" />
+          <span className="w-8 h-8 rounded-lg bg-black border border-white/20 text-[#CCFF00] flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(204,255,0,0.25)]">
+            <FlowArrow size={18} weight="bold" aria-hidden="true" />
+          </span>
+          <div className="flex flex-col text-left">
+            <span className="text-xs font-bold tracking-tight text-white flex items-center gap-1.5">
+              FlowForge <span className="text-[#CCFF00] font-mono text-[10px] uppercase px-1 rounded bg-[#CCFF00]/10 border border-[#CCFF00]/30">Relay</span>
             </span>
-            <span className="title-4 text-white whitespace-nowrap">FlowForge OS</span>
-          </a>
-
-          <ul className="hidden md:flex items-center gap-1">
-            {NAV_ITEMS.map((item) => {
-              const isActive = activeId === item.id;
-              return (
-                <li key={item.id}>
-                  <a
-                    href={`#${item.id}`}
-                    aria-current={isActive ? 'location' : undefined}
-                    className={`block px-3 py-2 rounded-lg title-4 lp-interactive focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-                      isActive
-                        ? 'bg-[#272727] text-white'
-                        : 'text-[#9B9B9B] hover:text-white hover:bg-[#1F1F1F]'
-                    }`}
-                  >
-                    {item.label}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="flex items-center gap-2">
-            <Link
-              to="/login"
-              className="hidden md:inline-flex items-center gap-2 py-2 px-3 rounded-lg bg-white text-black hover:bg-[#E5E5E5] button-sm lp-interactive focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white whitespace-nowrap"
-            >
-              <span>Start studio</span>
-              <ArrowRight size={14} weight="bold" aria-hidden="true" />
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => setMenuOpen((prev) => !prev)}
-              aria-expanded={menuOpen}
-              aria-controls="mobile-nav-drawer"
-              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="md:hidden w-10 h-10 rounded-lg bg-[#1F1F1F] border border-[#272727] flex items-center justify-center lp-interactive focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              <span className="relative w-4 h-3 flex flex-col justify-between" aria-hidden="true">
-                <span
-                  className={`block h-0.5 w-4 bg-white rounded-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] origin-center ${
-                    menuOpen ? 'translate-y-[5px] rotate-45' : ''
-                  }`}
-                />
-                <span
-                  className={`block h-0.5 w-4 bg-white rounded-full transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    menuOpen ? 'opacity-0' : 'opacity-100'
-                  }`}
-                />
-                <span
-                  className={`block h-0.5 w-4 bg-white rounded-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] origin-center ${
-                    menuOpen ? '-translate-y-[5px] -rotate-45' : ''
-                  }`}
-                />
-              </span>
-            </button>
           </div>
-        </nav>
-      </header>
+        </a>
 
-      <AnimatePresence>
-        {menuOpen && (
-          <motion.div
-            id="mobile-nav-drawer"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Mobile navigation"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3, ease: BASE_EASE }}
-            className="fixed inset-0 h-screen z-40 bg-[#000000]/95 backdrop-blur-2xl md:hidden flex flex-col justify-between pt-24 pb-8 px-6"
+        <ul className="hidden md:flex items-center gap-1">
+          {NAV_ITEMS.map((item) => {
+            const isActive = activeId === item.id;
+            return (
+              <li key={item.id}>
+                <a
+                  href={`#${item.id}`}
+                  className={`block px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    isActive
+                      ? 'bg-white/10 text-white font-semibold'
+                      : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  {item.label}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="flex items-center gap-2">
+          <Link
+            to="/login"
+            className="hidden md:inline-flex items-center gap-2 py-1.5 px-3.5 rounded-xl bg-white text-black hover:bg-[#CCFF00] hover:shadow-[0_0_20px_rgba(204,255,0,0.3)] text-xs font-semibold transition-all duration-200"
           >
-            <ul className="flex flex-col gap-3">
-              {NAV_ITEMS.map((item, idx) => {
-                const isActive = activeId === item.id;
-                const delay = Math.min(idx * 0.06, 0.36);
-                return (
-                  <motion.li
-                    key={item.id}
-                    initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 24 }}
-                    animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.4, delay, ease: BASE_EASE }}
-                  >
-                    <a
-                      href={`#${item.id}`}
-                      onClick={() => setMenuOpen(false)}
-                      aria-current={isActive ? 'location' : undefined}
-                      className={`block p-4 rounded-2xl border title-2 lp-interactive ${
-                        isActive
-                          ? 'bg-[#181818] border-[#313131] text-white'
-                          : 'bg-[#181818] border-[#272727] text-[#9B9B9B] hover:text-white'
-                      }`}
-                    >
-                      {item.label}
-                    </a>
-                  </motion.li>
-                );
-              })}
-            </ul>
+            <span>Launch Studio</span>
+            <ArrowRight size={13} weight="bold" aria-hidden="true" />
+          </Link>
 
-            <motion.div
-              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 24 }}
-              animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.36, ease: BASE_EASE }}
-              className="space-y-3"
-            >
-              <Link
-                to="/login"
-                onClick={() => setMenuOpen(false)}
-                className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-white text-black button-md lp-interactive"
-              >
-                <span>Start local studio</span>
-                <ArrowRight size={16} weight="bold" aria-hidden="true" />
-              </Link>
-              <p className="caption-5 text-[#9B9B9B] text-center">
-                MIT open source. Local Qwen engine via Ollama.
-              </p>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+          <button
+            type="button"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className="md:hidden w-9 h-9 rounded-xl bg-zinc-900 border border-white/10 flex items-center justify-center text-white"
+          >
+            <span className="relative w-4 h-3 flex flex-col justify-between" aria-hidden="true">
+              <span
+                className={`block h-0.5 w-4 bg-white rounded-full transition-transform duration-300 origin-center ${
+                  menuOpen ? 'translate-y-[5px] rotate-45' : ''
+                }`}
+              />
+              <span
+                className={`block h-0.5 w-4 bg-white rounded-full transition-opacity duration-200 ${
+                  menuOpen ? 'opacity-0' : 'opacity-100'
+                }`}
+              />
+              <span
+                className={`block h-0.5 w-4 bg-white rounded-full transition-transform duration-300 origin-center ${
+                  menuOpen ? '-translate-y-[5px] -rotate-45' : ''
+                }`}
+              />
+            </span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Mobile Drawer */}
+      {menuOpen && (
+        <div className="md:hidden fixed inset-x-4 top-20 bg-[#0E0E12] border border-white/15 rounded-2xl p-5 shadow-2xl space-y-4 pointer-events-auto">
+          <ul className="space-y-2">
+            {NAV_ITEMS.map((item) => (
+              <li key={item.id}>
+                <a
+                  href={`#${item.id}`}
+                  onClick={() => setMenuOpen(false)}
+                  className="block px-3 py-2 rounded-lg text-sm text-zinc-300 hover:text-white hover:bg-white/5"
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <Link
+            to="/login"
+            onClick={() => setMenuOpen(false)}
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#CCFF00] text-black font-semibold text-xs"
+          >
+            <span>Launch Studio</span>
+            <ArrowRight size={14} weight="bold" />
+          </Link>
+        </div>
+      )}
+    </header>
   );
 }

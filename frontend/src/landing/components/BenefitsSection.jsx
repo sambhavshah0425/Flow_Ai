@@ -1,78 +1,125 @@
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import { Cpu, GitBranch, LockKey, TerminalWindow } from '@phosphor-icons/react';
 import { RevealBlock } from './MotionPrimitives';
 
-const BENEFITS = [
+const FEATURES = [
   {
     icon: Cpu,
-    title: 'Zero cloud AI fees on every run',
-    metric: '180s local AI ceiling',
-    body: 'Execute qwen3 models locally through Ollama with a 30 minute keep alive cache and automatic offline keyword embedding fallback when no embedding model is pulled.'
+    tag: '100% LOCAL INFERENCE',
+    title: 'Zero Cloud Token Billing',
+    metric: '180s Local Ceiling',
+    body: 'Run Qwen3 locally via Ollama with automated 30-minute keep-alive caching. Free from API rate limits, surprise invoices, and external telemetry.'
   },
   {
     icon: GitBranch,
-    title: 'Acyclic graphs validated before launch',
-    metric: 'Kahn topological sort',
-    body: 'Every workflow is parsed into dependency levels before execution starts. Circular connections fail fast, and independent branches run concurrently with Promise.all.'
+    tag: 'TOPOLOGICAL SCHEDULING',
+    title: 'Kahn DAG Cycle Protection',
+    metric: 'Parallel Level Dispatch',
+    body: 'Every workflow diagram is verified as a directed acyclic graph before executing. Independent sibling nodes execute concurrently via Promise.all.'
   },
   {
     icon: TerminalWindow,
-    title: 'Live node telemetry over Socket.IO',
-    metric: 'Millisecond step logs',
-    body: 'Watch pending, running, completed, and skipped states stream into the Execution Console in real time alongside exponential backoff retry counts.'
+    tag: 'SOCKET.IO PROTOCOL',
+    title: 'Sub-Millisecond Execution Telemetry',
+    metric: 'Live Room Streaming',
+    body: 'Watch live node transitions (pending → running → completed) stream directly to your client terminal alongside exact hardware metrics and logs.'
   },
   {
     icon: LockKey,
-    title: 'Secrets stay encrypted until execution',
-    metric: 'AES 256 GCM vault',
-    body: 'Store SMTP passwords and REST tokens encrypted at rest. Templates resolve {{secrets.KEY}} in server memory only while a run is active.'
+    tag: 'ZERO-KNOWLEDGE SECURITY',
+    title: 'AES-256-GCM Secrets Vault',
+    metric: 'Runtime Memory Injection',
+    body: 'API keys, database credentials, and SMTP passwords remain cryptographically encrypted at rest. Decrypted only in RAM during active workflow runs.'
   }
 ];
+
+function Bento3DCard({ item }) {
+  const [rotate, setRotate] = useState({ x: 0, y: 0 });
+  const [isHovered, setIsHovered] = useState(false);
+  const cardRef = useRef(null);
+  const Icon = item.icon;
+
+  const handleMouseMove = (e) => {
+    if (!cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    const x = (e.clientX - rect.left - rect.width / 2) / (rect.width / 2);
+    const y = (e.clientY - rect.top - rect.height / 2) / (rect.height / 2);
+    setRotate({ x: -y * 7, y: x * 7 });
+  };
+
+  const handleMouseLeave = () => {
+    setIsHovered(false);
+    setRotate({ x: 0, y: 0 });
+  };
+
+  return (
+    <div style={{ perspective: '1000px' }} className="h-full">
+      <article
+        ref={cardRef}
+        onMouseMove={handleMouseMove}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={handleMouseLeave}
+        style={{
+          transform: isHovered
+            ? `rotateX(${rotate.x}deg) rotateY(${rotate.y}deg) translateZ(10px)`
+            : 'rotateX(0deg) rotateY(0deg) translateZ(0px)',
+          transformStyle: 'preserve-3d',
+          transition: isHovered ? 'transform 0.1s ease-out' : 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)',
+        }}
+        className="group relative h-full bg-[#0D0D10]/95 backdrop-blur-md border border-white/[0.08] hover:border-[#CCFF00]/40 rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6 hover:shadow-[0_0_35px_-8px_rgba(204,255,0,0.22)] overflow-hidden"
+      >
+        {/* Ambient Lime Spotlight on Hover */}
+        <div className="absolute top-0 right-0 w-36 h-36 bg-[#CCFF00]/5 rounded-full blur-2xl group-hover:bg-[#CCFF00]/10 transition-colors pointer-events-none -z-0" />
+
+        <div className="flex items-start justify-between gap-4 relative z-10">
+          <div className="w-12 h-12 rounded-xl bg-black/80 border border-white/10 flex items-center justify-center text-[#CCFF00] shadow-inner group-hover:border-[#CCFF00]/40 group-hover:shadow-[0_0_15px_rgba(204,255,0,0.2)] transition-all">
+            <Icon size={24} weight="regular" aria-hidden="true" />
+          </div>
+          <span className="text-[11px] font-mono text-[#CCFF00] bg-[#CCFF00]/10 border border-[#CCFF00]/25 px-3 py-1 rounded-full font-medium">
+            {item.metric}
+          </span>
+        </div>
+
+        <div className="space-y-2.5 relative z-10">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+            {item.tag}
+          </span>
+          <h3 className="text-xl font-semibold text-white tracking-tight">{item.title}</h3>
+          <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed font-normal">{item.body}</p>
+        </div>
+      </article>
+    </div>
+  );
+}
 
 export function BenefitsSection() {
   return (
     <section
-      id="benefits"
-      aria-labelledby="benefits-heading"
-      className="bg-[#181818] py-20 px-4 sm:px-6"
+      id="architecture"
+      aria-labelledby="architecture-heading"
+      className="bg-[#050507]/90 relative py-24 px-4 sm:px-6 border-t border-white/[0.06] text-white"
     >
-      <div className="max-w-6xl mx-auto space-y-12">
-        <RevealBlock className="space-y-4 max-w-[680px]">
-          <p className="caption-3 text-[#9B9B9B] uppercase tracking-wider">Why FlowForge OS</p>
-          <h2 id="benefits-heading" className="heading-2 text-white">
-            Engineered for deterministic local automation
+      <div className="max-w-6xl mx-auto space-y-16">
+        <RevealBlock className="text-center max-w-2xl mx-auto space-y-4">
+          <p className="text-xs font-mono uppercase tracking-widest text-[#CCFF00]">
+            Deterministic System Architecture
+          </p>
+          <h2 id="architecture-heading" className="text-3xl sm:text-5xl font-semibold tracking-tight">
+            Engineered for resilient, air-gapped automation
           </h2>
-          <p className="body-3 text-[#9B9B9B]">
-            Every visual node on the React Flow canvas maps directly to a server handler with strict validation, configurable retries, and isolated secret resolution.
+          <p className="text-sm sm:text-base text-zinc-400 font-normal leading-relaxed">
+            Every visual node on the canvas maps to a sandboxed execution handler with mathematical cycle detection, retry backoffs, and isolated secret resolution.
           </p>
         </RevealBlock>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {BENEFITS.map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <RevealBlock key={item.title} delay={idx * 0.06}>
-                <article className="h-full bg-[#000000] border border-[#272727] rounded-2xl p-6 hover:bg-[#1F1F1F] hover:border-[#313131] lp-interactive flex flex-col justify-between gap-6">
-                  <div className="flex items-start justify-between gap-4">
-                    <span className="w-10 h-10 rounded-lg bg-[#181818] border border-[#272727] text-white flex items-center justify-center shrink-0">
-                      <Icon size={20} weight="regular" aria-hidden="true" />
-                    </span>
-                    <span className="caption-4 lp-mono text-[#9B9B9B] bg-[#181818] border border-[#272727] px-3 py-1 rounded-full">
-                      {item.metric}
-                    </span>
-                  </div>
-
-                  <div className="space-y-2">
-                    <h3 className="heading-6 text-white">{item.title}</h3>
-                    <p className="body-6 text-[#9B9B9B]">{item.body}</p>
-                  </div>
-                </article>
-              </RevealBlock>
-            );
-          })}
+          {FEATURES.map((item, idx) => (
+            <RevealBlock key={item.title} delay={idx * 0.08}>
+              <Bento3DCard item={item} />
+            </RevealBlock>
+          ))}
         </div>
       </div>
     </section>
   );
 }
-

@@ -65,7 +65,7 @@ export const useWorkflowStore = create((set, get) => ({
     try {
       const res = await api.post('/workflows/generate-from-prompt', { prompt, autoRun });
       const wf = res.data.workflow;
-      
+
       set({
         currentWorkflowId: null,
         workflowName: wf.name || 'AI Generated Workflow',
@@ -95,7 +95,7 @@ export const useWorkflowStore = create((set, get) => ({
       edges: applyEdgeChanges(changes, state.edges)
     }));
   },
-  
+
   setSelectedNodeId: (nodeId) => set({ selectedNodeId: nodeId }),
 
   updateNodeData: (nodeId, dataUpdate) => {

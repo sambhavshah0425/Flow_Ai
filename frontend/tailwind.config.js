@@ -54,6 +54,18 @@ export default {
           900: '#060c18', // page ground
           950: '#030712', // deepest negative space
         },
+
+        // GetLayers Relay Template Palette
+        relay: {
+          lime: '#CCFF00',
+          'lime-soft': 'rgba(204, 255, 0, 0.15)',
+          'lime-glow': 'rgba(204, 255, 0, 0.25)',
+          dark: '#0A0A0C',
+          surface: '#121215',
+          surface2: '#18181C',
+          border: '#222225',
+          'border-light': 'rgba(255, 255, 255, 0.12)',
+        },
       },
       fontFamily: {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
@@ -68,8 +80,18 @@ export default {
         'blob-a': 'blobA 18s ease-in-out infinite',
         'blob-b': 'blobB 22s ease-in-out infinite',
         'run-dot': 'runDot 1.4s ease-in-out infinite',
+        'marquee': 'marquee 2.5s linear infinite',
+        'light-stream': 'lightStream 3s ease-in-out infinite',
       },
       keyframes: {
+        marquee: {
+          '0%': { transform: 'translateX(-100%)' },
+          '100%': { transform: 'translateX(200%)' },
+        },
+        lightStream: {
+          '0%, 100%': { opacity: '0.4', transform: 'scaleX(0.8)' },
+          '50%': { opacity: '1', transform: 'scaleX(1.05)' },
+        },
         blobA: {
           '0%,100%': { transform: 'translate(0,0) scale(1)' },
           '50%': { transform: 'translate(40px,-30px) scale(1.08)' },
