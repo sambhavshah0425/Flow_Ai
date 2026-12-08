@@ -129,7 +129,7 @@ export async function ollamaChat({
   topP = 0.85,
   repeatPenalty = 1.1,
   numPredict,
-  numCtx = 4096,
+  numCtx = 2048,
   timeoutMs = 180000
 }) {
   const options = {
@@ -214,7 +214,7 @@ export async function ollamaEmbed(texts, { model = getOllamaEmbedModel(), timeou
  * Uses the same num_ctx as ollamaChat(): a different context size would make
  * Ollama reload the model and throw the cache away.
  */
-export async function ollamaWarmup(systemPrompt, { model = getOllamaModel(), numCtx = 4096 } = {}) {
+export async function ollamaWarmup(systemPrompt, { model = getOllamaModel(), numCtx = 2048 } = {}) {
   try {
     await postChatPayload(
       getOllamaBaseUrl(),

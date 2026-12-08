@@ -275,14 +275,15 @@ export function NodeInspector() {
               <div>
                 <label className="block text-[11px] font-semibold text-slate-300 mb-1">Max Tokens</label>
                 <select
-                  value={data.maxTokens !== undefined ? String(data.maxTokens) : '768'}
+                  value={data.maxTokens !== undefined ? String(data.maxTokens) : '384'}
                   onChange={(e) => handleChange('maxTokens', parseInt(e.target.value, 10))}
                   className="w-full bg-dark-900 border border-dark-600 rounded-lg px-2 py-1 text-xs text-white font-mono"
                 >
-                  <option value="256">256 (Fast)</option>
-                  <option value="512">512 (Crisp)</option>
-                  <option value="768">768 (Balanced)</option>
-                  <option value="1536">1536 (Detailed)</option>
+                  <option value="256">256 (Ultra Fast)</option>
+                  <option value="384">384 (Fast Default)</option>
+                  <option value="512">512 (Balanced)</option>
+                  <option value="768">768 (Detailed)</option>
+                  <option value="1536">1536 (Long)</option>
                   <option value="0">Unlimited</option>
                 </select>
               </div>

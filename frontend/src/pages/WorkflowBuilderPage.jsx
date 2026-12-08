@@ -43,10 +43,12 @@ export function WorkflowBuilderPage() {
   } = useWorkflowStore();
 
   const { runCurrentWorkflow, isExecuting, subscribeToSocketEvents, resetExecution } = useExecutionStore();
-  const { isOpen: isChatOpen, open: openChat, close: closeChat } = useCopilotStore();
+  const { isOpen: isChatOpen, open: openChat, close: closeChat, recheckConnection } = useCopilotStore();
 
   useEffect(() => {
     subscribeToSocketEvents();
+    // Pre-warm Qwen Copilot cache while the user works in the Studio
+    recheckConnection();
   }, []);
 
   const onConnect = useCallback((params) => {

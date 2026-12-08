@@ -550,7 +550,8 @@ export async function generateWorkflowFromPrompt(req, res) {
         ],
         format: WORKFLOW_SCHEMA,
         temperature: 0.15,
-        numPredict: 1200,
+        numPredict: 700,
+        numCtx: 2048,
         timeoutMs: GENERATION_TIMEOUT_MS
       });
       const parsedJson = parseJsonResponse(result.text);

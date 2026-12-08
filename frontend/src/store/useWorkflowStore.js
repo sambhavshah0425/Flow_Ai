@@ -19,7 +19,7 @@ export const DEFAULT_NODES = [
       model: 'qwen3:1.7b',
       temperature: 0.2,
       responseFormat: 'concise',
-      maxTokens: 768
+      maxTokens: 384
     }
   },
   {
@@ -192,7 +192,7 @@ export const useWorkflowStore = create((set, get) => ({
           model: 'qwen3:1.7b',
           temperature: 0.2,
           responseFormat: 'concise',
-          maxTokens: 768
+          maxTokens: 384
         }),
         ...(nodeType === 'api' && {
           url: 'https://jsonplaceholder.typicode.com/posts/1',

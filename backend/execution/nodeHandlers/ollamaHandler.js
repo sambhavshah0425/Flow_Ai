@@ -5,7 +5,7 @@ import { toPlainEnglish } from '../../utils/plainText.js';
 const FORMAT_SYSTEM_INSTRUCTIONS = {
   text: '',
   concise:
-    'Write in simple, clear plain English with no Markdown symbols (no **, *, #, or backticks). Be accurate, direct, and concise with no filler.',
+    'Reply in 2-4 crisp plain-English sentences with NO Markdown (no **, *, #, or backticks). Be direct, accurate, and skip filler.',
   json:
     'Return ONLY a valid JSON object or array matching the requested fields. Do not include prose, explanations, or markdown outside the JSON.',
   rag_grounded:
@@ -33,7 +33,7 @@ export async function ollamaHandler(node, context) {
   const model = d.model && !/^gemini/i.test(d.model) ? d.model : getOllamaModel();
   const parsedTemp = d.temperature !== undefined ? parseFloat(d.temperature) : 0.2;
   const temperature = Number.isFinite(parsedTemp) ? parsedTemp : 0.2;
-  const parsedMaxTokens = d.maxTokens !== undefined && d.maxTokens !== '' ? parseInt(d.maxTokens, 10) : 768;
+  const parsedMaxTokens = d.maxTokens !== undefined && d.maxTokens !== '' ? parseInt(d.maxTokens, 10) : 384;
   const numPredict = Number.isFinite(parsedMaxTokens) && parsedMaxTokens > 0 ? parsedMaxTokens : undefined;
 
   const parsedNumCtx = d.numCtx !== undefined ? parseInt(d.numCtx, 10) : NaN;

@@ -64,7 +64,7 @@ async function runAllNodesTest() {
       {
         id: 'ollama_node',
         type: 'ollama',
-        data: { prompt: 'Summarize the retrieve context output: {{retrieve_node.context}}' }
+        data: { prompt: 'Summarize the retrieve context output: {{retrieve_node.context}}', responseFormat: 'concise', maxTokens: 256 }
       },
       {
         id: 'download_node',

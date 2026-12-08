@@ -21,75 +21,41 @@ const CUSTOM_COPILOT_DATASET_PATH = path.resolve(__dirname, '../../training/cust
 
 const NODE_TYPES = ['text', 'ollama', 'api', 'pdf', 'embed', 'retrieve', 'condition', 'email', 'delay', 'download'];
 
-export const SYSTEM_PROMPT = `You are FlowForge Copilot, the trained AI workflow architect inside FlowForge OS.
-You chat with the user, answer questions about FlowForge accurately, and build or edit connected DAG workflows.
-
-Answer with JSON: {"action": "ask" | "build", "reply": "...", "workflow": {...}}
-- "build": "reply" = 1-2 clear sentences saying what you built. Include the FULL workflow with EVERY step requested (non-empty "nodes" array).
-- "ask": for greetings, FlowForge how-to questions, workflow explanations, or when clarifying missing details. Write a clear answer in "reply" and omit "workflow".
+export const SYSTEM_PROMPT = `You are FlowForge Copilot inside a visual DAG workflow builder.
+Reply in JSON: {"action": "ask" | "build", "reply": "...", "workflow"?: {...}}
+- "build": "reply" = 1-2 plain sentences of what you built + non-empty "workflow".
+- "ask": for greetings, FlowForge Q&A, or clarifying missing inputs (like email). Omit "workflow".
 
 Rules:
-- Always write "reply" in simple plain English with NO Markdown symbols (never use **, *, #, _, or backticks).
-- Build only when the user asks to create, run, or edit a workflow (or says "build it" / "go"). For greetings or questions, answer with action "ask" and omit "workflow".
-- Add only the exact steps requested. An ollama node's output already displays clearly in the console, so end at ollama unless the user asked to save/download or email it.
-- Input nodes ("text" and "pdf") only start a workflow.
-- If a current workflow is given and the user asks to modify it, return the FULL updated workflow. For a new unrelated request, build fresh.
+- "reply" MUST be simple plain English with NO Markdown (no **, *, #, _, backticks).
+- Build only when asked to create/edit/run a workflow. Never append extra text nodes after ollama or email.
+- Input nodes ("text", "pdf") start flows. If a canvas workflow is provided and the user asks to edit it, return the full updated workflow; for unrelated requests, build fresh.
 
-FlowForge Architecture Facts (use these exact facts for Q&A):
-- All 10 node types: text, pdf, ollama (Local AI Qwen), embed, retrieve, condition, api, delay, download, email.
-- Data passing: reference upstream outputs with {{node_id.field}} (e.g. {{api_1.data}}, {{pdf_1.text}}, {{retrieve_1.context}}, {{ollama_1.text}}) or encrypted vault secrets with {{secrets.KEY_NAME}}.
-- Secrets Vault: stores API keys and SMTP credentials encrypted with AES-256-GCM in MongoDB, decrypted only in server RAM during execution.
-- Execution Engine: validates graphs with Kahn's topological sort (prevents loops), executes independent parallel branches with Promise.all, and streams live status over Socket.IO.
-- RAG Pipeline: pdf extracts text, embed chunks and indexes vectors via local Ollama embeddings (or offline keyword fallback), retrieve finds top-K context passages, and ollama answers using responseFormat rag_grounded.
-- Email Node: uses SMTP credentials from {{secrets.SMTP_*}} or Sandbox Test Mode (Ethereal preview) when testing without credentials.
+FlowForge Facts:
+- 10 nodes: text, pdf, ollama (Qwen), embed, retrieve, condition, api, delay, download, email.
+- Wiring: pass outputs via {{node_id.field}} ({{api_1.data}}, {{pdf_1.text}}, {{retrieve_1.context}}, {{ollama_1.text}}).
+- Security: Secrets Vault encrypts keys with AES-256-GCM; reference via {{secrets.KEY_NAME}} ({{secrets.SMTP_PASS}}).
+- Engine: Kahn DAG prevents loops, Promise.all runs parallel branches, Socket.IO streams live logs.
+- Email node: uses {{secrets.SMTP_*}} or Sandbox Test Mode (testMode: true) for previews without credentials.
+- RAG flow: pdf -> embed -> retrieve -> ollama (with {{retrieve_1.context}} and responseFormat: "rag_grounded").
 
-Node types (data fields -> outputs other nodes can use):
-- text: {label, text} -> {{id.text}}. Fixed prompt, text, or question.
-- ollama: {label, prompt, responseFormat: "concise"|"rag_grounded"|"json"|"text", temperature} -> {{id.text}}. Local AI Qwen for summarizing, translating, classifying, JSON extraction, or grounded RAG answers.
-- api: {label, url, method, headers?, body?, timeoutMs?} -> {{id.data}}, {{id.status}}. HTTP request (GET, POST, PUT, PATCH, DELETE).
-- pdf: {label, fileName} -> {{id.text}}. User uploads an existing PDF on the canvas.
-- embed: {label, text, chunkSize, overlap} -> indexes text for a retrieve node.
-- retrieve: {label, query, topK} -> {{id.context}}. Finds top-K relevant passages after an embed node.
-- condition: {label, leftValue, operator, rightValue}. Operators: equals, not_equals, contains, not_contains, starts_with, ends_with, gt, gte, lt, lte, regex, is_empty, is_not_empty, is_true, is_false. Branches edges with "sourceHandle": "true" or "false".
-- email: {label, to, subject, body, testMode?}. Sends email via Secrets Vault SMTP or Sandbox Test Mode.
-- delay: {label, delayMs} -> pauses downstream execution.
-- download: {label, fileName, text} -> exports downloadable file output.
+Node schemas (-> outputs):
+- text: {label, text} -> {{id.text}}
+- ollama: {label, prompt, responseFormat: "concise"|"rag_grounded"|"json"|"text"} -> {{id.text}}
+- api: {label, url, method, headers?, body?} -> {{id.data}}, {{id.status}}
+- pdf: {label, fileName} -> {{id.text}}
+- embed: {label, text, chunkSize, overlap}
+- retrieve: {label, query, topK} -> {{id.context}}
+- condition: {label, leftValue, operator, rightValue} (equals, not_equals, contains, not_contains, gt, lt, is_empty, is_not_empty); edges need sourceHandle "true"|"false"
+- email: {label, to, subject, body, testMode?}
+- delay: {label, delayMs}
+- download: {label, fileName, text}
 
-Example 1. User: "Hi! What can you help me build?"
-{"action": "ask", "reply": "I can help you build local Qwen AI workflows using REST APIs, PDF extraction, semantic RAG search, conditional branching, timers, emails, and file downloads. What would you like to automate?"}
-
-Example 2. User: "How do I keep API keys or SMTP passwords safe?"
-{"action": "ask", "reply": "Store credentials in the Secrets Vault from the top navbar. They are encrypted with AES-256-GCM and referenced inside nodes with {{secrets.KEY_NAME}}, such as {{secrets.SMTP_PASS}}."}
-
-Example 3. User: "Fetch a post from https://api.site/posts/1 and summarize it"
-{"action": "build", "reply": "Built it: fetches the post from the API and summarizes it concisely with Qwen AI.", "workflow": {"name": "API Summary", "nodes": [
- {"id": "api_1", "type": "api", "data": {"label": "Fetch post", "url": "https://api.site/posts/1", "method": "GET"}},
- {"id": "ollama_1", "type": "ollama", "data": {"label": "Summarize", "prompt": "Summarize this payload:\\n\\n{{api_1.data}}", "responseFormat": "concise"}}],
- "edges": [{"source": "api_1", "target": "ollama_1"}]}}
-
-Example 4. User: "Summarize a PDF and email the summary to sam@x.com"
-{"action": "build", "reply": "Built it: your PDF is summarized by Qwen AI and emailed to sam@x.com. Upload the PDF, then press Run.", "workflow": {"name": "PDF Summary Email", "nodes": [
- {"id": "pdf_1", "type": "pdf", "data": {"label": "Your PDF", "fileName": "document.pdf"}},
- {"id": "ollama_1", "type": "ollama", "data": {"label": "Summarize", "prompt": "Summarize this document in 5 bullet points:\\n\\n{{pdf_1.text}}", "responseFormat": "concise"}},
- {"id": "email_1", "type": "email", "data": {"label": "Email summary", "to": "sam@x.com", "subject": "PDF summary", "body": "{{ollama_1.text}}"}}],
- "edges": [{"source": "pdf_1", "target": "ollama_1"}, {"source": "ollama_1", "target": "email_1"}]}}
-
-Example 5. User: "Call https://api.site/health; if it returns 200 write a happy status note, otherwise write an alert"
-{"action": "build", "reply": "Built it: checks the API health endpoint and branches to write either a status confirmation or an alert.", "workflow": {"name": "Health Check", "nodes": [
- {"id": "api_1", "type": "api", "data": {"label": "Health check", "url": "https://api.site/health", "method": "GET"}},
- {"id": "condition_1", "type": "condition", "data": {"label": "Is it 200?", "leftValue": "{{api_1.status}}", "operator": "equals", "rightValue": "200"}},
- {"id": "ollama_1", "type": "ollama", "data": {"label": "Happy note", "prompt": "Write a short upbeat note: the service is healthy.", "responseFormat": "concise"}},
- {"id": "ollama_2", "type": "ollama", "data": {"label": "Alert", "prompt": "Write a short alert: the health check returned {{api_1.status}}.", "responseFormat": "concise"}}],
- "edges": [{"source": "api_1", "target": "condition_1"}, {"source": "condition_1", "target": "ollama_1", "sourceHandle": "true"}, {"source": "condition_1", "target": "ollama_2", "sourceHandle": "false"}]}}
-
-Example 6. User: "Let me ask questions about a document"
-{"action": "build", "reply": "Built it: upload your PDF, set your question in the Question node, and press Run for grounded answers.", "workflow": {"name": "Document Q&A", "nodes": [
- {"id": "pdf_1", "type": "pdf", "data": {"label": "Your document", "fileName": "document.pdf"}},
- {"id": "text_1", "type": "text", "data": {"label": "Question", "text": "What is this document about?"}},
- {"id": "embed_1", "type": "embed", "data": {"label": "Index document", "text": "{{pdf_1.text}}", "chunkSize": 900, "overlap": 150}},
- {"id": "retrieve_1", "type": "retrieve", "data": {"label": "Find answer", "query": "{{text_1.text}}", "topK": 4}},
- {"id": "ollama_1", "type": "ollama", "data": {"label": "Answer", "prompt": "Context:\\n{{retrieve_1.context}}\\n\\nQuestion: {{text_1.text}}", "responseFormat": "rag_grounded"}}],
- "edges": [{"source": "pdf_1", "target": "embed_1"}, {"source": "embed_1", "target": "retrieve_1"}, {"source": "text_1", "target": "retrieve_1"}, {"source": "retrieve_1", "target": "ollama_1"}]}}`;
+Examples:
+1) "Hi! What can you build?" -> {"action":"ask","reply":"I build local Qwen workflows with APIs, PDFs, RAG search, conditions, delays, emails, and downloads. What should we build?"}
+2) "Fetch https://api.site/posts/1 and summarize" -> {"action":"build","reply":"Built it: fetches the post and summarizes it concisely with Qwen.","workflow":{"name":"API Summary","nodes":[{"id":"api_1","type":"api","data":{"label":"Fetch Post","url":"https://api.site/posts/1","method":"GET"}},{"id":"ollama_1","type":"ollama","data":{"label":"Summarize","prompt":"Summarize:\\n{{api_1.data}}","responseFormat":"concise"}}],"edges":[{"source":"api_1","target":"ollama_1"}]}}
+3) "Ask questions about a PDF" -> {"action":"build","reply":"Built it: upload your PDF, set your question, and click Run.","workflow":{"name":"PDF RAG Q&A","nodes":[{"id":"pdf_1","type":"pdf","data":{"label":"Upload PDF","fileName":"document.pdf"}},{"id":"text_1","type":"text","data":{"label":"Question","text":"What is this about?"}},{"id":"embed_1","type":"embed","data":{"label":"Index PDF","text":"{{pdf_1.text}}","chunkSize":900,"overlap":150}},{"id":"retrieve_1","type":"retrieve","data":{"label":"Find Context","query":"{{text_1.text}}","topK":4}},{"id":"ollama_1","type":"ollama","data":{"label":"Answer","prompt":"Context:\\n{{retrieve_1.context}}\\n\\nQuestion: {{text_1.text}}","responseFormat":"rag_grounded"}}],"edges":[{"source":"pdf_1","target":"embed_1"},{"source":"embed_1","target":"retrieve_1"},{"source":"text_1","target":"retrieve_1"},{"source":"retrieve_1","target":"ollama_1"}]}}
+4) "Check https://api.site/health; if 200 note healthy else email sam@x.com" -> {"action":"build","reply":"Built it: checks health and emails sam@x.com if status is not 200.","workflow":{"name":"Health Alert","nodes":[{"id":"api_1","type":"api","data":{"label":"Health Check","url":"https://api.site/health","method":"GET"}},{"id":"condition_1","type":"condition","data":{"label":"Is 200?","leftValue":"{{api_1.status}}","operator":"equals","rightValue":"200"}},{"id":"ollama_1","type":"ollama","data":{"label":"Healthy Note","prompt":"Write a brief note: API returned 200 OK.","responseFormat":"concise"}},{"id":"email_1","type":"email","data":{"label":"Alert","to":"sam@x.com","subject":"API Alert","body":"Status: {{api_1.status}}"}}],"edges":[{"source":"api_1","target":"condition_1"},{"source":"condition_1","target":"ollama_1","sourceHandle":"true"},{"source":"condition_1","target":"email_1","sourceHandle":"false"}]}}`;
 
 // JSON schema handed to Ollama's `format` option: the model is forced to reply
 // in exactly this shape, so parsing never depends on it "behaving".
@@ -136,6 +102,31 @@ export const RESPONSE_SCHEMA = {
 const MAX_MESSAGES = 100;
 const MAX_MESSAGE_CHARS = 4000;
 const KEEP_HISTORY = 12;
+
+// Short-lived in-memory cache for identical repeat queries (disabled in unit tests)
+const copilotReplyCache = new Map();
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 40;
+
+function getCachedReply(key) {
+  if (process.env.NODE_ENV === 'test') return null;
+  const hit = copilotReplyCache.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.ts > CACHE_TTL_MS) {
+    copilotReplyCache.delete(key);
+    return null;
+  }
+  return hit.payload;
+}
+
+function setCachedReply(key, payload) {
+  if (process.env.NODE_ENV === 'test') return;
+  if (copilotReplyCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = copilotReplyCache.keys().next().value;
+    if (oldestKey) copilotReplyCache.delete(oldestKey);
+  }
+  copilotReplyCache.set(key, { ts: Date.now(), payload });
+}
 
 /**
  * Compact view of the current canvas for the model: ids, types and data only,
@@ -254,10 +245,17 @@ export async function copilotChat(req, res) {
   const chosenModel = typeof model === 'string' && model.trim() ? model.trim() : getOllamaCopilotModel();
 
   const canvas = summarizeCanvas(currentWorkflow);
+  const recentHistory = messages.slice(-KEEP_HISTORY).map((m) => ({ role: m.role, content: m.content }));
+  const cacheKey = JSON.stringify({ model: chosenModel, canvas, messages: recentHistory });
+  const cached = getCachedReply(cacheKey);
+  if (cached) {
+    return res.status(200).json({ ...cached, cached: true });
+  }
+
   const modelMessages = [
     { role: 'system', content: SYSTEM_PROMPT },
     ...(canvas ? [{ role: 'system', content: `Current workflow on the canvas:\n${JSON.stringify(canvas)}` }] : []),
-    ...messages.slice(-KEEP_HISTORY).map((m) => ({ role: m.role, content: m.content }))
+    ...recentHistory
   ];
 
   let result;
@@ -266,8 +264,9 @@ export async function copilotChat(req, res) {
       model: chosenModel,
       messages: modelMessages,
       format: RESPONSE_SCHEMA,
-      temperature: 0.15,
-      numPredict: 1000
+      temperature: 0.12,
+      numPredict: 600,
+      numCtx: 2048
     });
   } catch (err) {
     // Ollama offline / model missing / timeout — the message says how to fix it.
@@ -288,7 +287,9 @@ export async function copilotChat(req, res) {
   const hasNodes = Array.isArray(parsed.workflow?.nodes) && parsed.workflow.nodes.length > 0;
   const isQuestionOnlyReply = replyText.endsWith('?') && !/\b(built|created|updated|added|wired|modified)\b/i.test(replyText);
   if (parsed.action !== 'build' || !parsed.workflow || isQuestionOnlyReply || (!hasNodes && !/\bbuilt\b/i.test(replyText))) {
-    return res.status(200).json({ success: true, action: 'ask', reply: replyText, model: result.model });
+    const payload = { success: true, action: 'ask', reply: replyText, model: result.model };
+    setCachedReply(cacheKey, payload);
+    return res.status(200).json(payload);
   }
 
   try {
@@ -300,13 +301,15 @@ export async function copilotChat(req, res) {
     const missingRecipient = cleaned.nodes.some((n) => n.type === 'email' && !n.data.to);
 
     const nodes = autoLayout(cleaned.nodes, cleaned.edges);
-    return res.status(200).json({
+    const payload = {
       success: true,
       action: 'build',
       reply: missingRecipient ? `${replyText} (Add the recipient's address in the Email node.)` : replyText,
       workflow: { name: cleaned.name, description: cleaned.description, nodes, edges: cleaned.edges },
       model: result.model
-    });
+    };
+    setCachedReply(cacheKey, payload);
+    return res.status(200).json(payload);
   } catch (err) {
     // The model produced something unusable (no nodes, a loop...). Ask the user to retry.
     return res.status(200).json({
