@@ -1,6 +1,19 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useExecutionStore } from '../store/useExecutionStore';
-import { Terminal, Activity, CheckCircle, ChevronUp, ChevronDown, Clock, Zap, Code2, Download, ExternalLink, AlertTriangle } from 'lucide-react';
+import {
+  Terminal,
+  Activity,
+  CheckCircle,
+  ChevronUp,
+  ChevronDown,
+  Clock,
+  Zap,
+  Code2,
+  Download,
+  ExternalLink,
+  Maximize2,
+  Minimize2
+} from 'lucide-react';
 
 // Saves content to the user's disk via a temporary object URL. Using a Blob
 // (rather than the node's data: URL) is more reliable for large content and is
@@ -20,7 +33,7 @@ function triggerDownload(fileName, content, mime = 'text/plain;charset=utf-8') {
 const escapeHtml = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-// Strip Markdown markers to clean, readable plain text (for .txt downloads)
+// Strip Markdown markers to clean, readable plain text (for .txt downloads & display)
 function markdownToPlainText(md) {
   return String(md)
     .replace(/\r\n/g, '\n')
@@ -101,17 +114,127 @@ ${bodyHtml}
 </html>`;
 }
 
-// Picks the single best human-readable string out of an output payload
-// (most node outputs have a `text` field; download nodes have `content`; fall back to raw value)
-function getPreviewText(value) {
-  if (value == null) return '';
-  if (typeof value !== 'object') return String(value);
-  if (typeof value.text === 'string') return value.text;
-  if (typeof value.content === 'string') return value.content;
-  return JSON.stringify(value);
+// Convert any node payload into clear, human-readable text + optional structured details
+function formatNodeOutput(type, value) {
+  if (value == null) return { summary: '', meta: [] };
+  if (typeof value !== 'object') return { summary: String(value), meta: [] };
+
+  switch (type) {
+    case 'ollama':
+    case 'gemini':
+      return {
+        summary: markdownToPlainText(value.text || ''),
+        meta: [
+          value.model && `Model: ${value.model}`,
+          value.tokensUsed !== undefined && `${value.tokensUsed} tokens`
+        ].filter(Boolean)
+      };
+
+    case 'text':
+      return {
+        summary: String(value.text ?? ''),
+        meta: [value.charCount !== undefined && `${value.charCount} chars`].filter(Boolean)
+      };
+
+    case 'pdf':
+      return {
+        summary: String(value.text ?? ''),
+        meta: [
+          value.fileName,
+          value.pageCount && `${value.pageCount} page${value.pageCount === 1 ? '' : 's'}`,
+          value.charCount !== undefined && `${value.charCount.toLocaleString()} chars`
+        ].filter(Boolean)
+      };
+
+    case 'download':
+      return {
+        summary: markdownToPlainText(value.content ?? ''),
+        meta: [
+          value.fileName,
+          value.sizeBytes !== undefined && `${value.sizeBytes.toLocaleString()} bytes`
+        ].filter(Boolean)
+      };
+
+    case 'api': {
+      const payload = value.data;
+      let formatted = '';
+      if (typeof payload === 'string') {
+        formatted = payload;
+      } else if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
+        // Turn flat keys into clean "Key: Value" lines when simple, else indented JSON
+        const entries = Object.entries(payload);
+        const allPrimitive = entries.every(([, v]) => v == null || typeof v !== 'object');
+        formatted = allPrimitive
+          ? entries.map(([k, v]) => `${k}: ${v}`).join('\n')
+          : JSON.stringify(payload, null, 2);
+      } else {
+        formatted = JSON.stringify(payload, null, 2);
+      }
+      return {
+        summary: formatted,
+        meta: [
+          `HTTP ${value.status} ${value.statusText || ''}`.trim(),
+          value.durationMs !== undefined && `${value.durationMs}ms`
+        ].filter(Boolean)
+      };
+    }
+
+    case 'embed':
+      return {
+        summary: value.note
+          ? value.note
+          : `Indexed ${value.chunks} text chunk${value.chunks === 1 ? '' : 's'} (${(value.indexedChars || 0).toLocaleString()} characters) ready for semantic search.`,
+        meta: [
+          value.model && `Embedding: ${value.model}`,
+          value.isLocal ? 'Offline keyword mode' : 'Neural embeddings'
+        ].filter(Boolean)
+      };
+
+    case 'retrieve': {
+      const matches = Array.isArray(value.matches) ? value.matches : [];
+      const lines = value.note
+        ? value.note
+        : matches.length > 0
+          ? matches.map((m, i) => `${i + 1}. (${Math.round((m.score || 0) * 100)}% match) ${m.preview}...`).join('\n')
+          : String(value.context || 'No matching passages found.');
+      return {
+        summary: `Query: "${value.query || ''}"\n\n${lines}`,
+        meta: [
+          `${value.count || 0} match${value.count === 1 ? '' : 'es'}`,
+          value.fromChunks !== undefined && `from ${value.fromChunks} chunks`
+        ].filter(Boolean)
+      };
+    }
+
+    case 'condition':
+      return {
+        summary: `Decision: ${value.result ? 'TRUE' : 'FALSE'} — routed to the ${value.branch === 'true' ? 'True (green)' : 'False (red)'} branch.\nRule checked: "${value.left}" ${value.operator} "${value.right}"`,
+        meta: [value.result ? 'Branch: True' : 'Branch: False']
+      };
+
+    case 'delay':
+      return {
+        summary: `Paused workflow branch for ${value.delayedMs}ms.`,
+        meta: [value.completedAt && `Resumed at ${new Date(value.completedAt).toLocaleTimeString()}`].filter(Boolean)
+      };
+
+    case 'email':
+      return {
+        summary: `${value.simulated ? 'Simulated local delivery' : value.testMode ? 'Sent via Ethereal Sandbox' : 'Delivered via SMTP'} to ${value.to}\nSubject: ${value.subject}${value.bodyPreview ? `\nPreview: ${value.bodyPreview}` : ''}`,
+        meta: [
+          value.accepted?.length ? `Accepted: ${value.accepted.join(', ')}` : null,
+          value.testMode ? 'Sandbox Mode' : 'SMTP'
+        ].filter(Boolean)
+      };
+
+    default:
+      if (typeof value.text === 'string') return { summary: markdownToPlainText(value.text), meta: [] };
+      if (typeof value.content === 'string') return { summary: markdownToPlainText(value.content), meta: [] };
+      return { summary: JSON.stringify(value, null, 2), meta: [] };
+  }
 }
 
-const PREVIEW_CHARS = 240;
+const PREVIEW_CHARS = 320;
 const AI_TYPES = new Set(['ollama', 'gemini']);
 
 // Results first: the AI answer and the workflow's final steps are what the user
@@ -125,53 +248,59 @@ function outputRank(node, sinkIds) {
 
 function OutputCard({ node, value }) {
   const [showRaw, setShowRaw] = useState(false);
-  const preview = getPreviewText(value);
-  // AI answers open in full; long inputs (e.g. PDF text) start collapsed.
-  const [expanded, setExpanded] = useState(AI_TYPES.has(node?.type));
-  const isLong = preview.length > PREVIEW_CHARS;
-  const truncated = isLong && !expanded ? preview.slice(0, PREVIEW_CHARS) + '…' : preview;
+  const { summary, meta } = formatNodeOutput(node?.type, value);
+  // AI answers & sink outputs open in full; long inputs (e.g. PDF text) start collapsed.
+  const [expanded, setExpanded] = useState(AI_TYPES.has(node?.type) || !['pdf'].includes(node?.type));
+  const isLong = summary.length > PREVIEW_CHARS;
+  const display = isLong && !expanded ? summary.slice(0, PREVIEW_CHARS) + '…' : summary;
 
   // Download nodes carry a downloadUrl + content; show real save-to-disk buttons
   const isDownloadable =
     value && typeof value === 'object' && value.fileName && (value.content != null || value.downloadUrl);
-  const downloadContent = isDownloadable ? (value.content ?? getPreviewText(value)) : '';
+  const downloadContent = isDownloadable ? (value.content ?? summary) : '';
   const downloadBase = isDownloadable ? value.fileName.replace(/\.[^.]+$/, '') : 'output';
   const emailPreviewUrl = value && typeof value === 'object' ? value.previewUrl : null;
 
   return (
-    <div className="bg-dark-900/80 p-3 rounded-lg border border-dark-800 space-y-2">
-      <div className="flex items-center justify-between">
-        <div className="text-brand-400 font-bold text-[11px] flex items-center gap-2">
-          <span>{node?.label || node?.id}</span>
+    <div className="bg-dark-900/90 p-3.5 rounded-xl border border-dark-700/80 space-y-2.5 font-sans">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-brand-400 font-bold text-xs">{node?.label || node?.id}</span>
           {node?.type && (
-            <span className="text-[9px] uppercase tracking-wide text-slate-500 bg-dark-800 px-1.5 py-0.5 rounded">
+            <span className="text-[10px] font-mono uppercase tracking-wide text-slate-400 bg-dark-800 px-1.5 py-0.5 rounded border border-dark-700">
               {node.type}
             </span>
           )}
+          {meta.map((tag, i) => (
+            <span key={i} className="text-[10px] font-mono text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded">
+              {tag}
+            </span>
+          ))}
         </div>
+
         <div className="flex items-center gap-3">
           {emailPreviewUrl && (
             <a
               href={emailPreviewUrl}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center gap-1 text-[10px] font-semibold text-sky-400 hover:text-sky-300"
+              className="flex items-center gap-1 text-[11px] font-semibold text-sky-400 hover:text-sky-300"
             >
-              <ExternalLink className="w-3 h-3" /> Email Preview
+              <ExternalLink className="w-3 h-3" /> Open Email Preview
             </a>
           )}
           {isDownloadable && (
             <>
               <button
                 onClick={() => triggerDownload(value.fileName, downloadContent)}
-                className="flex items-center gap-1 text-[10px] font-semibold text-brand-400 hover:text-brand-300"
+                className="flex items-center gap-1 text-[11px] font-semibold text-brand-400 hover:text-brand-300"
                 title={`Download ${value.fileName}`}
               >
                 <Download className="w-3 h-3" /> {value.fileName}
               </button>
               <button
                 onClick={() => triggerDownload(`${downloadBase}.txt`, markdownToPlainText(downloadContent))}
-                className="flex items-center gap-1 text-[10px] font-semibold text-emerald-400 hover:text-emerald-300"
+                className="flex items-center gap-1 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300"
                 title={`Download ${downloadBase}.txt (clean text)`}
               >
                 <Download className="w-3 h-3" /> TXT
@@ -184,7 +313,7 @@ function OutputCard({ node, value }) {
                     'text/html;charset=utf-8'
                   )
                 }
-                className="flex items-center gap-1 text-[10px] font-semibold text-cyan-400 hover:text-cyan-300"
+                className="flex items-center gap-1 text-[11px] font-semibold text-cyan-400 hover:text-cyan-300"
                 title={`Download ${downloadBase}.html (formatted)`}
               >
                 <Download className="w-3 h-3" /> HTML
@@ -193,27 +322,28 @@ function OutputCard({ node, value }) {
           )}
           <button
             onClick={() => setShowRaw(!showRaw)}
-            className="flex items-center gap-1 text-[10px] text-slate-500 hover:text-slate-300"
+            className="flex items-center gap-1 text-[10px] font-mono text-slate-500 hover:text-slate-300"
           >
-            <Code2 className="w-3 h-3" /> {showRaw ? 'Hide raw data' : 'View raw data'}
+            <Code2 className="w-3 h-3" /> {showRaw ? 'Hide raw JSON' : 'Raw JSON'}
           </button>
         </div>
       </div>
 
-      <p className="text-slate-200 text-[12px] leading-relaxed whitespace-pre-wrap">
-        {truncated || <span className="italic text-slate-500">(no text output)</span>}
-      </p>
+      <div className="text-slate-100 text-[13px] leading-relaxed whitespace-pre-wrap bg-dark-950/60 border border-dark-800/80 rounded-lg p-3">
+        {display || <span className="italic text-slate-500">(no output)</span>}
+      </div>
+
       {isLong && (
         <button
           onClick={() => setExpanded(!expanded)}
-          className="text-[10px] font-semibold text-brand-400 hover:text-brand-300"
+          className="text-[11px] font-semibold text-brand-400 hover:text-brand-300"
         >
-          {expanded ? 'Show less' : `Show full text (${preview.length.toLocaleString()} chars)`}
+          {expanded ? 'Show less' : `Show full output (${summary.length.toLocaleString()} chars)`}
         </button>
       )}
 
       {showRaw && (
-        <pre className="text-emerald-300 text-[11px] whitespace-pre-wrap overflow-x-auto bg-dark-950 p-2 rounded">
+        <pre className="font-mono text-emerald-300 text-[11px] whitespace-pre-wrap overflow-x-auto bg-dark-950 p-2.5 rounded-lg border border-dark-800">
           {typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value)}
         </pre>
       )}
@@ -223,9 +353,11 @@ function OutputCard({ node, value }) {
 
 export function ExecutionConsole({ nodes = [], edges = [] }) {
   const [isOpen, setIsOpen] = useState(true);
+  const [isExpandedHeight, setIsExpandedHeight] = useState(false);
   const [activeTab, setActiveTab] = useState('logs'); // 'logs' | 'outputs' | 'metrics'
 
   const { logs, metrics, nodeOutputs, isExecuting } = useExecutionStore();
+  const prevExecutingRef = useRef(isExecuting);
 
   // Only show one card per REAL node (matched by actual node.id), skipping the
   // label/type alias keys the backend also stores for {{...}} template lookups.
@@ -236,6 +368,18 @@ export function ExecutionConsole({ nodes = [], edges = [] }) {
   const dedupedOutputs = Object.entries(nodeOutputs)
     .filter(([key]) => realNodeIds.has(key))
     .sort(([a], [b]) => outputRank(nodesById[a], sinkIds) - outputRank(nodesById[b], sinkIds));
+
+  // Switch to Logs when a run starts, then automatically reveal the clear Outputs tab when a run finishes cleanly
+  useEffect(() => {
+    if (!prevExecutingRef.current && isExecuting) {
+      setIsOpen(true);
+      setActiveTab('logs');
+    } else if (prevExecutingRef.current && !isExecuting && metrics && dedupedOutputs.length > 0) {
+      setIsOpen(true);
+      setActiveTab('outputs');
+    }
+    prevExecutingRef.current = isExecuting;
+  }, [isExecuting, metrics, dedupedOutputs.length]);
 
   return (
     <div className="bg-dark-950/95 border-t border-dark-700/80 backdrop-blur-xl transition-all duration-300 z-30">
@@ -265,7 +409,7 @@ export function ExecutionConsole({ nodes = [], edges = [] }) {
           )}
         </div>
 
-        {/* Tab Buttons */}
+        {/* Tab Buttons & Resize */}
         <div className="flex items-center gap-1">
           <button
             onClick={() => { setIsOpen(true); setActiveTab('logs'); }}
@@ -278,7 +422,7 @@ export function ExecutionConsole({ nodes = [], edges = [] }) {
           <button
             onClick={() => { setIsOpen(true); setActiveTab('outputs'); }}
             className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
-              activeTab === 'outputs' ? 'bg-dark-700 text-white' : 'text-slate-400 hover:text-slate-200'
+              activeTab === 'outputs' ? 'bg-brand-600/30 text-brand-300 border border-brand-500/30' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             Outputs ({dedupedOutputs.length})
@@ -289,16 +433,25 @@ export function ExecutionConsole({ nodes = [], edges = [] }) {
               activeTab === 'metrics' ? 'bg-dark-700 text-white' : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            Observability Metrics
+            Metrics
           </button>
+          {isOpen && (
+            <button
+              onClick={() => setIsExpandedHeight(!isExpandedHeight)}
+              className="ml-2 p-1 rounded text-slate-400 hover:text-white hover:bg-dark-800 transition-colors"
+              title={isExpandedHeight ? 'Compact Console' : 'Expand Console'}
+            >
+              {isExpandedHeight ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            </button>
+          )}
         </div>
       </div>
 
       {/* Console Drawer Content */}
       {isOpen && (
-        <div className="h-48 overflow-y-auto p-4 font-mono text-xs text-slate-300 space-y-1">
+        <div className={`${isExpandedHeight ? 'h-80' : 'h-56'} overflow-y-auto p-4 text-xs text-slate-300 space-y-1 transition-all`}>
           {activeTab === 'logs' && (
-            <div>
+            <div className="font-mono">
               {logs.length === 0 ? (
                 <div className="text-slate-500 italic py-4 text-center">No execution logs yet. Click "Run Workflow" above to execute.</div>
               ) : (
@@ -322,7 +475,7 @@ export function ExecutionConsole({ nodes = [], edges = [] }) {
           {activeTab === 'outputs' && (
             <div className="space-y-3">
               {dedupedOutputs.length === 0 ? (
-                <div className="text-slate-500 italic py-4 text-center">No node outputs captured yet.</div>
+                <div className="text-slate-500 italic py-4 text-center font-sans">No node outputs captured yet. Run a workflow to inspect results here.</div>
               ) : (
                 dedupedOutputs.map(([key, value]) => (
                   <OutputCard key={key} node={nodesById[key] || { id: key }} value={value} />
@@ -332,7 +485,7 @@ export function ExecutionConsole({ nodes = [], edges = [] }) {
           )}
 
           {activeTab === 'metrics' && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-2 font-mono">
               <div className="bg-dark-900 p-3 rounded-xl border border-dark-800">
                 <div className="text-[10px] text-slate-400 flex items-center gap-1"><Clock className="w-3 h-3" /> Total Duration</div>
                 <div className="text-base font-bold text-white mt-1">{metrics?.totalDurationMs || 0} ms</div>
@@ -346,7 +499,7 @@ export function ExecutionConsole({ nodes = [], edges = [] }) {
                 <div className="text-base font-bold text-emerald-400 mt-1">{metrics?.nodesExecuted || 0} Nodes</div>
               </div>
               <div className="bg-dark-900 p-3 rounded-xl border border-dark-800">
-                <div className="text-[10px] text-slate-400 flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> Retries Triggered</div>
+                <div className="text-[10px] text-slate-400 flex items-center gap-1"><Code2 className="w-3 h-3" /> Retries Triggered</div>
                 <div className="text-base font-bold text-amber-400 mt-1">{metrics?.retryCount || 0}</div>
               </div>
             </div>
