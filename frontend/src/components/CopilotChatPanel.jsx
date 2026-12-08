@@ -1,11 +1,31 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useCopilotStore } from '../store/useCopilotStore';
-import { Bot, X, Send, RotateCcw, Loader2, CheckCircle2, AlertTriangle, User, RefreshCw, BookmarkPlus, Check } from 'lucide-react';
+import { useWorkflowStore, isStarterCanvas } from '../store/useWorkflowStore';
+import { useExecutionStore } from '../store/useExecutionStore';
+import {
+  Bot,
+  X,
+  Send,
+  RotateCcw,
+  Loader2,
+  CheckCircle2,
+  AlertTriangle,
+  User,
+  RefreshCw,
+  BookmarkPlus,
+  Check,
+  Play,
+  Copy,
+  Square,
+  Sparkles
+} from 'lucide-react';
 
 const SUGGESTIONS = [
   'Summarize a PDF and email me the summary',
-  'Fetch a post from an API and write a tweet about it',
-  'Answer questions about a document I upload'
+  'Fetch a post from https://jsonplaceholder.typicode.com/posts/1 and summarize it',
+  'Answer questions about an uploaded PDF document using RAG',
+  'Monitor my API and alert me if status is not 200',
+  'How do I keep API keys and SMTP passwords safe?'
 ];
 
 function StatusBadge({ status }) {
@@ -46,15 +66,25 @@ function SetupHint({ status, onRetry, isChecking }) {
   );
 }
 
-function Message({ m, isSaving, isSaved, onSaveExample }) {
+function Message({ m, isSaving, isSaved, onSaveExample, onRunWorkflow, isExecuting }) {
+  const [copied, setCopied] = useState(false);
   const isUser = m.role === 'user';
   const canSave = !isUser && !m.local && !m.error;
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(m.content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch { /* clipboard unavailable */ }
+  };
+
   return (
     <div className={`flex gap-2 ${isUser ? 'flex-row-reverse' : ''}`}>
       <div className={`w-6 h-6 rounded-lg shrink-0 flex items-center justify-center ${isUser ? 'bg-brand-600' : m.error ? 'bg-red-500/20' : 'bg-teal-500/20'}`}>
         {isUser ? <User className="w-3.5 h-3.5 text-white" /> : <Bot className={`w-3.5 h-3.5 ${m.error ? 'text-red-400' : 'text-teal-400'}`} />}
       </div>
-      <div className="max-w-[80%] space-y-1.5">
+      <div className="max-w-[82%] space-y-1.5">
         <div
           className={`px-3 py-2 rounded-2xl text-xs leading-relaxed whitespace-pre-wrap ${
             isUser
@@ -66,26 +96,53 @@ function Message({ m, isSaving, isSaved, onSaveExample }) {
         >
           {m.content}
         </div>
+
         {m.built && (
-          <div className="flex items-center gap-1.5 text-[10px] text-emerald-400 font-medium">
-            <CheckCircle2 className="w-3 h-3" />
-            Added "{m.built.name}" ({m.built.nodeCount} nodes) to the canvas
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1.5 rounded-xl">
+            <div className="flex items-center gap-1.5 text-[10px] text-emerald-300 font-medium">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Loaded "{m.built.name}" ({m.built.nodeCount} nodes)</span>
+            </div>
+            {m.built.workflow && (
+              <button
+                onClick={() => onRunWorkflow(m.built.workflow)}
+                disabled={isExecuting}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[10px] transition-colors disabled:opacity-50"
+              >
+                <Play className="w-2.5 h-2.5 fill-current" />
+                Run Now
+              </button>
+            )}
           </div>
         )}
-        {canSave && (
-          <button
-            onClick={() => onSaveExample(m.id)}
-            disabled={isSaving || isSaved}
-            title="Save this conversation & workflow to training/custom_copilot_examples.jsonl"
-            className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md border transition-colors ${
-              isSaved
-                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                : 'border-dark-600 bg-dark-800/70 text-slate-400 hover:text-teal-300 hover:border-teal-500/40'
-            }`}
-          >
-            {isSaved ? <Check className="w-2.5 h-2.5" /> : <BookmarkPlus className="w-2.5 h-2.5" />}
-            {isSaved ? 'Saved for training' : isSaving ? 'Saving…' : 'Save to train'}
-          </button>
+
+        {!isUser && !m.error && !m.local && (
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={handleCopy}
+              className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md border border-dark-600 bg-dark-800/70 text-slate-400 hover:text-white transition-colors"
+              title="Copy reply"
+            >
+              {copied ? <Check className="w-2.5 h-2.5 text-emerald-400" /> : <Copy className="w-2.5 h-2.5" />}
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+
+            {canSave && (
+              <button
+                onClick={() => onSaveExample(m.id)}
+                disabled={isSaving || isSaved}
+                title="Save this conversation & workflow to training/custom_copilot_examples.jsonl"
+                className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md border transition-colors ${
+                  isSaved
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                    : 'border-dark-600 bg-dark-800/70 text-slate-400 hover:text-teal-300 hover:border-teal-500/40'
+                }`}
+              >
+                {isSaved ? <Check className="w-2.5 h-2.5" /> : <BookmarkPlus className="w-2.5 h-2.5" />}
+                {isSaved ? 'Saved for training' : isSaving ? 'Saving…' : 'Save to train'}
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>
@@ -100,20 +157,38 @@ export function CopilotChatPanel() {
     isSending,
     isCheckingStatus,
     status,
+    selectedModel,
+    setSelectedModel,
     savingMsgId,
     savedMsgIds,
     totalSavedExamples,
     sendMessage,
+    cancelSending,
     resetChat,
     recheckConnection,
     saveExampleForMessage
   } = useCopilotStore();
+
+  const nodes = useWorkflowStore((s) => s.nodes);
+  const { runCurrentWorkflow, isExecuting } = useExecutionStore();
+
   const [input, setInput] = useState('');
+  const [elapsedSec, setElapsedSec] = useState(0);
   const listRef = useRef(null);
 
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [messages, isSending]);
+
+  // Live elapsed timer while Qwen is thinking
+  useEffect(() => {
+    if (!isSending) {
+      setElapsedSec(0);
+      return undefined;
+    }
+    const timer = setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    return () => clearInterval(timer);
+  }, [isSending]);
 
   // Automatically poll every 5s only while the panel is open and Qwen isn't ready yet.
   useEffect(() => {
@@ -140,20 +215,43 @@ export function CopilotChatPanel() {
     }
   };
 
+  const chatModels = (status?.models || []).filter((m) => !/embed/i.test(m));
+  const canvasAware = !isStarterCanvas(nodes);
+
   return (
     <div className="absolute top-0 right-0 bottom-0 w-96 max-w-full bg-dark-850/95 border-l border-dark-700 backdrop-blur-xl z-40 flex flex-col shadow-2xl">
       {/* Header */}
-      <div className="h-12 px-4 border-b border-dark-700 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-teal-500/20">
+      <div className="px-4 py-2.5 border-b border-dark-700 flex items-center justify-between shrink-0 gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="p-1.5 rounded-lg bg-teal-500/20 shrink-0">
             <Bot className="w-4 h-4 text-teal-400" />
           </div>
-          <div>
-            <div className="text-xs font-bold text-white leading-tight">Qwen Copilot</div>
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-white leading-tight flex items-center gap-1.5">
+              <span>Qwen Copilot</span>
+              <span className="text-[9px] font-mono uppercase px-1.5 py-0.2 rounded bg-teal-500/15 text-teal-300 border border-teal-500/30">
+                Trained
+              </span>
+            </div>
             <StatusBadge status={status} />
           </div>
         </div>
-        <div className="flex items-center gap-1">
+
+        <div className="flex items-center gap-1 shrink-0">
+          {chatModels.length > 1 && (
+            <select
+              value={selectedModel || status?.model || ''}
+              onChange={(e) => setSelectedModel(e.target.value)}
+              title="Switch local Qwen Copilot model"
+              className="bg-dark-900 border border-dark-600 rounded-lg px-1.5 py-1 text-[10px] font-mono text-slate-200 max-w-[115px] focus:outline-none focus:border-teal-500"
+            >
+              {chatModels.map((m) => (
+                <option key={m} value={m}>
+                  {m.replace(':latest', '')}
+                </option>
+              ))}
+            </select>
+          )}
           <button
             onClick={recheckConnection}
             disabled={isCheckingStatus}
@@ -171,6 +269,15 @@ export function CopilotChatPanel() {
         </div>
       </div>
 
+      {/* Canvas Context Bar */}
+      <div className="px-3 py-1.5 bg-dark-900/60 border-b border-dark-700/60 flex items-center justify-between text-[10px] text-slate-400 font-mono">
+        <span className="flex items-center gap-1.5">
+          <Sparkles className="w-3 h-3 text-teal-400" />
+          {canvasAware ? `Canvas-aware (${nodes.length} nodes)` : 'Fresh workflow builder'}
+        </span>
+        <span>100% local AI</span>
+      </div>
+
       <SetupHint status={status} onRetry={recheckConnection} isChecking={isCheckingStatus} />
 
       {/* Messages */}
@@ -182,6 +289,8 @@ export function CopilotChatPanel() {
             isSaving={savingMsgId === m.id}
             isSaved={Boolean(savedMsgIds[m.id])}
             onSaveExample={saveExampleForMessage}
+            onRunWorkflow={(wf) => runCurrentWorkflow(wf)}
+            isExecuting={isExecuting}
           />
         ))}
         {totalSavedExamples !== null && (
@@ -192,6 +301,9 @@ export function CopilotChatPanel() {
 
         {messages.length === 1 && !isSending && (
           <div className="pt-1 space-y-1.5">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold px-1">
+              Try asking or building:
+            </div>
             {SUGGESTIONS.map((s) => (
               <button
                 key={s}
@@ -205,9 +317,18 @@ export function CopilotChatPanel() {
         )}
 
         {isSending && (
-          <div className="flex items-center gap-2 text-[11px] text-teal-300">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            Qwen is thinking… local models can take 10–60s
+          <div className="flex items-center justify-between gap-2 text-[11px] text-teal-300 bg-teal-500/10 border border-teal-500/20 px-3 py-2 rounded-xl">
+            <span className="flex items-center gap-2">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              Qwen is thinking… ({elapsedSec}s)
+            </span>
+            <button
+              onClick={cancelSending}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-dark-800 hover:bg-dark-700 text-slate-300 hover:text-white text-[10px] border border-dark-600"
+              title="Stop generating"
+            >
+              <Square className="w-2.5 h-2.5 fill-current" /> Stop
+            </button>
           </div>
         )}
       </div>
@@ -221,7 +342,7 @@ export function CopilotChatPanel() {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onKeyDown}
             disabled={isSending}
-            placeholder="Describe your workflow… (Enter to send)"
+            placeholder="Ask a question or describe a workflow… (Enter to send)"
             className="flex-1 resize-none bg-dark-900 border border-dark-600 focus:border-teal-500 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none disabled:opacity-60"
           />
           <button

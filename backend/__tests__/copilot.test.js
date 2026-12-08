@@ -394,4 +394,47 @@ describe('saveCopilotExample', () => {
     await copilotChat(ask('How do I use api_1?'), res);
     expect(res.body.reply).toBe('Overview\nUse api_1 with {{api_1.data}}.');
   });
+
+  it('repairs missing RAG context references, sets rag_grounded, and fixes duplicate condition handles', async () => {
+    modelSays({
+      action: 'build',
+      reply: 'Built RAG and condition check.',
+      workflow: {
+        name: 'Auto Repaired Flow',
+        nodes: [
+          { id: 'pdf_1', type: 'pdf', data: { label: 'PDF' } },
+          { id: 'embed_1', type: 'embed', data: { text: '{{pdf_1.text}}' } },
+          { id: 'retrieve_1', type: 'retrieve', data: { query: 'terms', topK: 3 } },
+          { id: 'ollama_1', type: 'ollama', data: { prompt: 'Answer the question.' } },
+          { id: 'condition_1', type: 'condition', data: { leftValue: '{{ollama_1.text}}', operator: 'is_not_empty' } },
+          { id: 'download_1', type: 'download', data: { fileName: 'ok.txt', text: '{{ollama_1.text}}' } },
+          { id: 'delay_1', type: 'delay', data: { delayMs: 500 } }
+        ],
+        edges: [
+          { source: 'pdf_1', target: 'embed_1' },
+          { source: 'embed_1', target: 'retrieve_1' },
+          { source: 'retrieve_1', target: 'ollama_1' },
+          { source: 'ollama_1', target: 'condition_1' },
+          { source: 'condition_1', target: 'download_1' },
+          { source: 'condition_1', target: 'delay_1' }
+        ]
+      }
+    });
+
+    const res = mockRes();
+    await copilotChat(ask('Build RAG with condition check'), res);
+    expect(res.body.action).toBe('build');
+    const ollamaNode = res.body.workflow.nodes.find((n) => n.id === 'ollama_1');
+    expect(ollamaNode.data.prompt).toContain('{{retrieve_1.context}}');
+    expect(ollamaNode.data.responseFormat).toBe('rag_grounded');
+    const condEdges = res.body.workflow.edges.filter((e) => e.source === 'condition_1');
+    expect(condEdges.map((e) => e.sourceHandle)).toEqual(['true', 'false']);
+  });
+
+  it('forwards user-selected local model to Ollama when specified', async () => {
+    modelSays({ action: 'ask', reply: 'Ready on 3B.' });
+    const res = mockRes();
+    await copilotChat({ body: { messages: [{ role: 'user', content: 'Hi' }], model: 'qwen2.5:3b' } }, res);
+    expect(ollamaChat.mock.calls[0][0].model).toBe('qwen2.5:3b');
+  });
 });

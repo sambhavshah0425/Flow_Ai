@@ -6,7 +6,8 @@ import { useExecutionStore } from './useExecutionStore';
 const WELCOME = {
   id: 'welcome',
   role: 'assistant',
-  content: "Hi! Tell me what you want to automate — e.g. \"Summarize a PDF and email it to me\". I'll ask if I need anything, then build the workflow on your canvas.",
+  content:
+    "Hi! I'm FlowForge Copilot, trained on all 10 FlowForge nodes. Ask how anything works, or describe an automation (like \"Summarize a PDF and email it to me\") and I'll build it on your canvas.",
   local: true // UI-only, never sent to the model
 };
 
@@ -20,7 +21,8 @@ export const useCopilotStore = create((set, get) => ({
   messages: [WELCOME],
   isSending: false,
   isCheckingStatus: false,
-  status: null, // { online, model, modelInstalled } from /copilot/status
+  status: null, // { online, model, modelInstalled, models } from /copilot/status
+  selectedModel: null, // null = backend default (OLLAMA_COPILOT_MODEL)
   savingMsgId: null,
   savedMsgIds: {},
   totalSavedExamples: null,
@@ -31,14 +33,22 @@ export const useCopilotStore = create((set, get) => ({
   },
   close: () => set({ isOpen: false }),
 
+  setSelectedModel: async (modelName) => {
+    set({ selectedModel: modelName || null });
+    await get().recheckConnection();
+  },
+
   checkStatus: async () => {
     set({ isCheckingStatus: true });
+    const model = get().selectedModel;
     try {
-      const res = await api.get('/copilot/status');
+      const res = await api.get('/copilot/status', {
+        ...(model ? { params: { model } } : {})
+      });
       set({ status: res.data, isCheckingStatus: false });
       return res.data;
     } catch {
-      const offline = { online: false, modelInstalled: false };
+      const offline = { online: false, modelInstalled: false, models: [] };
       set({ status: offline, isCheckingStatus: false });
       return offline;
     }
@@ -46,12 +56,28 @@ export const useCopilotStore = create((set, get) => ({
 
   recheckConnection: async () => {
     const status = await get().checkStatus();
+    const model = get().selectedModel;
     // Pre-load Qwen and its instructions while the user is still typing, so
     // the first message doesn't pay the ~30-60s model-load + prompt-read cost.
     if (status?.online && status?.modelInstalled) {
-      api.post('/copilot/warmup').catch(() => {});
+      api.post('/copilot/warmup', model ? { model } : {}).catch(() => {});
     }
     return status;
+  },
+
+  cancelSending: () => {
+    chatEpoch += 1;
+    if (activeController) {
+      activeController.abort();
+      activeController = null;
+    }
+    set((s) => ({
+      isSending: false,
+      messages: [
+        ...s.messages,
+        msg('assistant', 'Stopped generating. Feel free to ask or adjust your prompt.', { local: true })
+      ]
+    }));
   },
 
   resetChat: () => {
@@ -85,11 +111,16 @@ export const useCopilotStore = create((set, get) => ({
     // Don't show the model the untouched starter template, or it "edits" it
     // instead of building what the user asked for.
     const currentWorkflow = isStarterCanvas(nodes) ? undefined : { name: workflowName, nodes, edges };
+    const selectedModel = get().selectedModel;
 
     try {
       const res = await api.post(
         '/copilot/chat',
-        { messages: history, currentWorkflow },
+        {
+          messages: history,
+          currentWorkflow,
+          ...(selectedModel ? { model: selectedModel } : {})
+        },
         { signal: controller.signal }
       );
       if (epoch !== chatEpoch) return;
@@ -102,7 +133,10 @@ export const useCopilotStore = create((set, get) => ({
         set((s) => ({
           messages: [
             ...s.messages,
-            msg('assistant', reply, { action: 'build', built: { name: workflow.name, nodeCount: workflow.nodes.length } })
+            msg('assistant', reply, {
+              action: 'build',
+              built: { name: workflow.name, nodeCount: workflow.nodes.length, workflow }
+            })
           ]
         }));
       } else {

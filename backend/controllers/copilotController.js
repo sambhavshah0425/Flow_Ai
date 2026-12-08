@@ -3,10 +3,10 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { ollamaChat, ollamaStatus, ollamaWarmup, getOllamaCopilotModel, parseJsonResponse } from '../utils/ollamaClient.js';
 import { normalizeAndValidateWorkflow } from './aiWorkflowController.js';
-import { autoLayout, stripRedundantTextSinks } from '../utils/workflowPostProcess.js';
+import { autoLayout, stripRedundantTextSinks, repairWorkflowWiring } from '../utils/workflowPostProcess.js';
 import { toPlainEnglish } from '../utils/plainText.js';
 
-export { autoLayout, stripRedundantTextSinks };
+export { autoLayout, stripRedundantTextSinks, repairWorkflowWiring };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CUSTOM_COPILOT_DATASET_PATH = path.resolve(__dirname, '../../training/custom_copilot_examples.jsonl');
@@ -14,81 +14,81 @@ const CUSTOM_COPILOT_DATASET_PATH = path.resolve(__dirname, '../../training/cust
 /**
  * Conversational workflow copilot, powered by a local Qwen model via Ollama.
  *
- * Each turn the model either asks the user ONE clarifying question ("ask") or
- * returns a complete workflow ("build"), which the frontend drops onto the canvas.
- * No training involved: the node catalog below is the model's whole "manual".
+ * Each turn the model either asks the user ONE clarifying question / answers a
+ * FlowForge platform question ("ask") or returns a complete workflow ("build"),
+ * which the frontend drops onto the canvas.
  */
 
 const NODE_TYPES = ['text', 'ollama', 'api', 'pdf', 'embed', 'retrieve', 'condition', 'email', 'delay', 'download'];
 
-// A 1.7B model needs this level of detail to build complete workflows (a
-// shorter prompt was tested: it produced one-node workflows). Its length costs
-// nothing after the first read: Ollama caches the processed prompt, and
-// POST /api/copilot/warmup reads it while the user is still typing.
-// Missing email addresses are handled in code (checkEmailRecipients), not here.
-export const SYSTEM_PROMPT = `You are FlowForge Copilot, the assistant inside a visual workflow builder.
-You chat with the user, understand the automation they want, and build it as a workflow of connected nodes.
+export const SYSTEM_PROMPT = `You are FlowForge Copilot, the trained AI workflow architect inside FlowForge OS.
+You chat with the user, answer questions about FlowForge accurately, and build or edit connected DAG workflows.
 
 Answer with JSON: {"action": "ask" | "build", "reply": "...", "workflow": {...}}
-- "build": "reply" = 1-2 friendly sentences saying what you built. Include the FULL workflow with EVERY step the user asked for (non-empty "nodes" array).
-- "ask": for greetings, general questions, workflow explanations, or when you need clarification. Reply naturally in "reply" and omit "workflow".
+- "build": "reply" = 1-2 clear sentences saying what you built. Include the FULL workflow with EVERY step requested (non-empty "nodes" array).
+- "ask": for greetings, FlowForge how-to questions, workflow explanations, or when clarifying missing details. Write a clear answer in "reply" and omit "workflow".
 
 Rules:
-- Always write "reply" in simple plain English with NO Markdown symbols (never use **, *, #, or backticks).
-- Build only when the user asks to create, run, or change an automation (or says "build it" / "go"). For greetings or general questions, answer with action "ask" and omit "workflow".
-- Add only the exact steps the user asked for. An ollama node's output already displays to the user, so end at ollama unless another destination step was explicitly requested.
+- Always write "reply" in simple plain English with NO Markdown symbols (never use **, *, #, _, or backticks).
+- Build only when the user asks to create, run, or edit a workflow (or says "build it" / "go"). For greetings or questions, answer with action "ask" and omit "workflow".
+- Add only the exact steps requested. An ollama node's output already displays clearly in the console, so end at ollama unless the user asked to save/download or email it.
 - Input nodes ("text" and "pdf") only start a workflow.
-- If a current workflow is given and the user asks to change it, return the FULL updated workflow. For a new, unrelated request, ignore it and build a fresh one.
+- If a current workflow is given and the user asks to modify it, return the FULL updated workflow. For a new unrelated request, build fresh.
 
-Workflow format:
-- Node ids are lowercase: the type, an underscore, a number (text_1, ollama_1, email_1).
-- Pass data between nodes with {{node_id.field}} inside data fields.
-- Connect nodes in the order they run. Input nodes (pdf, text, api) may start the flow. No loops.
-- Edges leaving a condition node need "sourceHandle": "true" or "false".
+FlowForge Architecture Facts (use these exact facts for Q&A):
+- All 10 node types: text, pdf, ollama (Local AI Qwen), embed, retrieve, condition, api, delay, download, email.
+- Data passing: reference upstream outputs with {{node_id.field}} (e.g. {{api_1.data}}, {{pdf_1.text}}, {{retrieve_1.context}}, {{ollama_1.text}}) or encrypted vault secrets with {{secrets.KEY_NAME}}.
+- Secrets Vault: stores API keys and SMTP credentials encrypted with AES-256-GCM in MongoDB, decrypted only in server RAM during execution.
+- Execution Engine: validates graphs with Kahn's topological sort (prevents loops), executes independent parallel branches with Promise.all, and streams live status over Socket.IO.
+- RAG Pipeline: pdf extracts text, embed chunks and indexes vectors via local Ollama embeddings (or offline keyword fallback), retrieve finds top-K context passages, and ollama answers using responseFormat rag_grounded.
+- Email Node: uses SMTP credentials from {{secrets.SMTP_*}} or Sandbox Test Mode (Ethereal preview) when testing without credentials.
 
 Node types (data fields -> outputs other nodes can use):
-- text: {label, text} -> {{id.text}}. Input only: fixed text or a user question.
-- ollama: {label, prompt} -> {{id.text}}. Local AI. Use it for EVERY AI step: summarize, write, translate, classify, extract, answer.
-- api: {label, url, method} -> {{id.data}}, {{id.status}}. HTTP request.
-- pdf: {label, fileName} -> {{id.text}}. Input only: the user uploads an existing PDF on the canvas afterwards.
-- embed: {label, text} -> indexes text so a retrieve node can search it.
-- retrieve: {label, query, topK} -> {{id.context}}. Finds relevant passages. Must come after an embed node.
-- condition: {label, leftValue, operator, rightValue}. operator: equals, not_equals, contains, not_contains, gt, lt, is_empty, is_not_empty. Branches "true"/"false".
-- email: {label, to, subject, body}. SMTP login comes from the Secrets Vault automatically.
-- delay: {label, delayMs}
-- download: {label, fileName, text}. Lets the user download text as a file.
+- text: {label, text} -> {{id.text}}. Fixed prompt, text, or question.
+- ollama: {label, prompt, responseFormat: "concise"|"rag_grounded"|"json"|"text", temperature} -> {{id.text}}. Local AI Qwen for summarizing, translating, classifying, JSON extraction, or grounded RAG answers.
+- api: {label, url, method, headers?, body?, timeoutMs?} -> {{id.data}}, {{id.status}}. HTTP request (GET, POST, PUT, PATCH, DELETE).
+- pdf: {label, fileName} -> {{id.text}}. User uploads an existing PDF on the canvas.
+- embed: {label, text, chunkSize, overlap} -> indexes text for a retrieve node.
+- retrieve: {label, query, topK} -> {{id.context}}. Finds top-K relevant passages after an embed node.
+- condition: {label, leftValue, operator, rightValue}. Operators: equals, not_equals, contains, not_contains, starts_with, ends_with, gt, gte, lt, lte, regex, is_empty, is_not_empty, is_true, is_false. Branches edges with "sourceHandle": "true" or "false".
+- email: {label, to, subject, body, testMode?}. Sends email via Secrets Vault SMTP or Sandbox Test Mode.
+- delay: {label, delayMs} -> pauses downstream execution.
+- download: {label, fileName, text} -> exports downloadable file output.
 
 Example 1. User: "Hi! What can you help me build?"
-{"action": "ask", "reply": "I can help you build AI workflows using local Qwen AI, APIs, PDFs, semantic search, conditions, email, and file downloads. What would you like to automate?"}
+{"action": "ask", "reply": "I can help you build local Qwen AI workflows using REST APIs, PDF extraction, semantic RAG search, conditional branching, timers, emails, and file downloads. What would you like to automate?"}
 
-Example 2. User: "Fetch a post from https://api.site/posts/1 and summarize it"
-{"action": "build", "reply": "Built it: fetches the post from the API and summarizes it with Qwen AI.", "workflow": {"name": "API Summary", "nodes": [
+Example 2. User: "How do I keep API keys or SMTP passwords safe?"
+{"action": "ask", "reply": "Store credentials in the Secrets Vault from the top navbar. They are encrypted with AES-256-GCM and referenced inside nodes with {{secrets.KEY_NAME}}, such as {{secrets.SMTP_PASS}}."}
+
+Example 3. User: "Fetch a post from https://api.site/posts/1 and summarize it"
+{"action": "build", "reply": "Built it: fetches the post from the API and summarizes it concisely with Qwen AI.", "workflow": {"name": "API Summary", "nodes": [
  {"id": "api_1", "type": "api", "data": {"label": "Fetch post", "url": "https://api.site/posts/1", "method": "GET"}},
- {"id": "ollama_1", "type": "ollama", "data": {"label": "Summarize", "prompt": "Summarize this payload:\\n\\n{{api_1.data}}"}}],
+ {"id": "ollama_1", "type": "ollama", "data": {"label": "Summarize", "prompt": "Summarize this payload:\\n\\n{{api_1.data}}", "responseFormat": "concise"}}],
  "edges": [{"source": "api_1", "target": "ollama_1"}]}}
 
-Example 3. User: "Summarize a PDF and email the summary to sam@x.com"
-{"action": "build", "reply": "Built it: your PDF is summarized by AI and emailed to sam@x.com. Upload the PDF, then press Run.", "workflow": {"name": "PDF Summary Email", "nodes": [
+Example 4. User: "Summarize a PDF and email the summary to sam@x.com"
+{"action": "build", "reply": "Built it: your PDF is summarized by Qwen AI and emailed to sam@x.com. Upload the PDF, then press Run.", "workflow": {"name": "PDF Summary Email", "nodes": [
  {"id": "pdf_1", "type": "pdf", "data": {"label": "Your PDF", "fileName": "document.pdf"}},
- {"id": "ollama_1", "type": "ollama", "data": {"label": "Summarize", "prompt": "Summarize this document in 5 bullet points:\\n\\n{{pdf_1.text}}"}},
+ {"id": "ollama_1", "type": "ollama", "data": {"label": "Summarize", "prompt": "Summarize this document in 5 bullet points:\\n\\n{{pdf_1.text}}", "responseFormat": "concise"}},
  {"id": "email_1", "type": "email", "data": {"label": "Email summary", "to": "sam@x.com", "subject": "PDF summary", "body": "{{ollama_1.text}}"}}],
  "edges": [{"source": "pdf_1", "target": "ollama_1"}, {"source": "ollama_1", "target": "email_1"}]}}
 
-Example 4. User: "Call https://api.site/health; if it returns 200 write a happy status note, otherwise write an alert"
-{"action": "build", "reply": "Built it: the API is checked, and AI writes a status note or an alert depending on the result.", "workflow": {"name": "Health Check", "nodes": [
+Example 5. User: "Call https://api.site/health; if it returns 200 write a happy status note, otherwise write an alert"
+{"action": "build", "reply": "Built it: checks the API health endpoint and branches to write either a status confirmation or an alert.", "workflow": {"name": "Health Check", "nodes": [
  {"id": "api_1", "type": "api", "data": {"label": "Health check", "url": "https://api.site/health", "method": "GET"}},
  {"id": "condition_1", "type": "condition", "data": {"label": "Is it 200?", "leftValue": "{{api_1.status}}", "operator": "equals", "rightValue": "200"}},
- {"id": "ollama_1", "type": "ollama", "data": {"label": "Happy note", "prompt": "Write a short upbeat note: the service is healthy."}},
- {"id": "ollama_2", "type": "ollama", "data": {"label": "Alert", "prompt": "Write a short alert: the health check returned {{api_1.status}}."}}],
+ {"id": "ollama_1", "type": "ollama", "data": {"label": "Happy note", "prompt": "Write a short upbeat note: the service is healthy.", "responseFormat": "concise"}},
+ {"id": "ollama_2", "type": "ollama", "data": {"label": "Alert", "prompt": "Write a short alert: the health check returned {{api_1.status}}.", "responseFormat": "concise"}}],
  "edges": [{"source": "api_1", "target": "condition_1"}, {"source": "condition_1", "target": "ollama_1", "sourceHandle": "true"}, {"source": "condition_1", "target": "ollama_2", "sourceHandle": "false"}]}}
 
-Example 5. User: "Let me ask questions about a document"
-{"action": "build", "reply": "Built it: upload your document and type your question in the Question node, then press Run.", "workflow": {"name": "Document Q&A", "nodes": [
+Example 6. User: "Let me ask questions about a document"
+{"action": "build", "reply": "Built it: upload your PDF, set your question in the Question node, and press Run for grounded answers.", "workflow": {"name": "Document Q&A", "nodes": [
  {"id": "pdf_1", "type": "pdf", "data": {"label": "Your document", "fileName": "document.pdf"}},
  {"id": "text_1", "type": "text", "data": {"label": "Question", "text": "What is this document about?"}},
- {"id": "embed_1", "type": "embed", "data": {"label": "Index document", "text": "{{pdf_1.text}}"}},
+ {"id": "embed_1", "type": "embed", "data": {"label": "Index document", "text": "{{pdf_1.text}}", "chunkSize": 900, "overlap": 150}},
  {"id": "retrieve_1", "type": "retrieve", "data": {"label": "Find answer", "query": "{{text_1.text}}", "topK": 4}},
- {"id": "ollama_1", "type": "ollama", "data": {"label": "Answer", "prompt": "Answer using only this context:\\n{{retrieve_1.context}}\\n\\nQuestion: {{text_1.text}}"}}],
+ {"id": "ollama_1", "type": "ollama", "data": {"label": "Answer", "prompt": "Context:\\n{{retrieve_1.context}}\\n\\nQuestion: {{text_1.text}}", "responseFormat": "rag_grounded"}}],
  "edges": [{"source": "pdf_1", "target": "embed_1"}, {"source": "embed_1", "target": "retrieve_1"}, {"source": "text_1", "target": "retrieve_1"}, {"source": "retrieve_1", "target": "ollama_1"}]}}`;
 
 // JSON schema handed to Ollama's `format` option: the model is forced to reply
@@ -201,7 +201,10 @@ export function checkEmailRecipients(workflow, messages, currentWorkflow) {
 
 /** GET /api/copilot/status — is Ollama running and is the copilot model pulled? */
 export async function getCopilotStatus(req, res) {
-  const status = await ollamaStatus(getOllamaCopilotModel());
+  const requestedModel = typeof req.query?.model === 'string' && req.query.model.trim()
+    ? req.query.model.trim()
+    : getOllamaCopilotModel();
+  const status = await ollamaStatus(requestedModel);
   return res.status(200).json({ success: true, ...status });
 }
 
@@ -213,19 +216,22 @@ let warmupInFlight = null;
  * so that work happens while the user types instead of after they hit Send.
  */
 export async function copilotWarmup(req, res) {
+  const requestedModel = typeof req.body?.model === 'string' && req.body.model.trim()
+    ? req.body.model.trim()
+    : getOllamaCopilotModel();
   if (!warmupInFlight) {
-    warmupInFlight = ollamaWarmup(SYSTEM_PROMPT, { model: getOllamaCopilotModel() }).finally(() => { warmupInFlight = null; });
+    warmupInFlight = ollamaWarmup(SYSTEM_PROMPT, { model: requestedModel }).finally(() => { warmupInFlight = null; });
   }
   return res.status(202).json({ success: true, warming: true });
 }
 
 /**
  * POST /api/copilot/chat
- * Body: { messages: [{ role: 'user'|'assistant', content }], currentWorkflow?: { name, nodes, edges } }
+ * Body: { messages: [{ role: 'user'|'assistant', content }], currentWorkflow?: { name, nodes, edges }, model?: string }
  * Returns: { success, action: 'ask'|'build', reply, workflow? }
  */
 export async function copilotChat(req, res) {
-  const { messages, currentWorkflow } = req.body || {};
+  const { messages, currentWorkflow, model } = req.body || {};
 
   if (!Array.isArray(messages) || messages.length === 0) {
     return res.status(400).json({ success: false, message: 'messages must be a non-empty array.' });
@@ -245,6 +251,8 @@ export async function copilotChat(req, res) {
     return res.status(400).json({ success: false, message: 'The last message must be from the user.' });
   }
 
+  const chosenModel = typeof model === 'string' && model.trim() ? model.trim() : getOllamaCopilotModel();
+
   const canvas = summarizeCanvas(currentWorkflow);
   const modelMessages = [
     { role: 'system', content: SYSTEM_PROMPT },
@@ -255,7 +263,7 @@ export async function copilotChat(req, res) {
   let result;
   try {
     result = await ollamaChat({
-      model: getOllamaCopilotModel(),
+      model: chosenModel,
       messages: modelMessages,
       format: RESPONSE_SCHEMA,
       temperature: 0.15,
@@ -284,7 +292,7 @@ export async function copilotChat(req, res) {
   }
 
   try {
-    const cleaned = stripRedundantTextSinks(normalizeAndValidateWorkflow(parsed.workflow));
+    const cleaned = repairWorkflowWiring(stripRedundantTextSinks(normalizeAndValidateWorkflow(parsed.workflow)));
 
     if (checkEmailRecipients(cleaned, messages, currentWorkflow) === 'ask') {
       return res.status(200).json({ success: true, action: 'ask', reply: EMAIL_QUESTION, model: result.model });
@@ -344,7 +352,7 @@ export async function saveCopilotExample(req, res) {
   let assistantPayload = { action: 'ask', reply: cleanReply };
   if (action === 'build' && workflow) {
     try {
-      const validated = stripRedundantTextSinks(normalizeAndValidateWorkflow(workflow));
+      const validated = repairWorkflowWiring(stripRedundantTextSinks(normalizeAndValidateWorkflow(workflow)));
       const sanitized = summarizeCanvas(validated);
       assistantPayload = { action: 'build', reply: cleanReply, workflow: sanitized };
     } catch (err) {

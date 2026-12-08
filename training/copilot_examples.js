@@ -1,9 +1,10 @@
 /**
  * Rich, diverse Chat-with-Qwen Copilot training scenarios covering:
  * - Ask vs Build boundaries (greetings, questions, missing parameters)
+ * - Accurate FlowForge platform Q&A (Secrets Vault, Kahn DAG, RAG, Socket.IO, Email Sandbox, all 10 nodes)
  * - Multi-turn ask -> clarify -> build conversations
  * - Canvas inspection & live canvas editing
- * - All 10 FlowForge node types and condition true/false branching
+ * - All 10 FlowForge node types, responseFormat modes, API headers/body, and condition true/false branching
  */
 
 export const RAW_COPILOT_CONVERSATIONS = [
@@ -21,7 +22,7 @@ export const RAW_COPILOT_CONVERSATIONS = [
       }
     ]
   },
-  // 2. Explanation question -> ask
+  // 2. Explanation question -> ask (variable syntax)
   {
     turns: [
       { role: 'user', content: 'How do I pass output from an API node into an AI prompt?' },
@@ -30,12 +31,68 @@ export const RAW_COPILOT_CONVERSATIONS = [
         payload: {
           action: 'ask',
           reply:
-            'Connect the API node to a Local AI node and use `{{api_1.data}}` (or `{{api_1.status}}`) inside the prompt field. Want me to build an example on your canvas?'
+            'Connect the API node to a Local AI node and use {{api_1.data}} or {{api_1.status}} inside the prompt field. Want me to build an example on your canvas?'
         }
       }
     ]
   },
-  // 3. Missing email -> ask, then user provides email -> build (Multi-turn!)
+  // 3. Platform Q&A -> Secrets Vault
+  {
+    turns: [
+      { role: 'user', content: 'How do I keep my API keys and SMTP password safe?' },
+      {
+        role: 'assistant',
+        payload: {
+          action: 'ask',
+          reply:
+            'Save your credentials in the Secrets Vault from the top navbar. FlowForge encrypts them with AES-256-GCM in MongoDB and decrypts them only in server memory during execution when referenced as {{secrets.KEY_NAME}}.'
+        }
+      }
+    ]
+  },
+  // 4. Platform Q&A -> All 10 nodes list
+  {
+    turns: [
+      { role: 'user', content: 'Which nodes are available in FlowForge?' },
+      {
+        role: 'assistant',
+        payload: {
+          action: 'ask',
+          reply:
+            'FlowForge supports 10 node types: Text Input, PDF Reader, Local AI Qwen, Embed and Index, Retrieve, Condition, REST API, Delay Timer, Download File, and Send Email.'
+        }
+      }
+    ]
+  },
+  // 5. Platform Q&A -> RAG explanation
+  {
+    turns: [
+      { role: 'user', content: 'How does PDF question answering work locally without cloud AI?' },
+      {
+        role: 'assistant',
+        payload: {
+          action: 'ask',
+          reply:
+            'Upload a PDF in the PDF Reader node, wire it to Embed and Index to chunk and vectorize the text locally, connect a Retrieve node to find the top matching passages, and pass {{retrieve_1.context}} into a Local AI node set to rag_grounded format.'
+        }
+      }
+    ]
+  },
+  // 6. Platform Q&A -> Email Sandbox
+  {
+    turns: [
+      { role: 'user', content: 'Can I test the Email node without entering my personal Gmail password?' },
+      {
+        role: 'assistant',
+        payload: {
+          action: 'ask',
+          reply:
+            'Yes. Open the Email node in the Inspector and enable Sandbox Test Mode. It sends a test preview through Ethereal without requiring SMTP credentials in the Secrets Vault.'
+        }
+      }
+    ]
+  },
+  // 7. Missing email -> ask, then user provides email -> build (Multi-turn!)
   {
     turns: [
       { role: 'user', content: 'Summarize a PDF and email me the summary.' },
@@ -77,7 +134,7 @@ export const RAW_COPILOT_CONVERSATIONS = [
       }
     ]
   },
-  // 4. Canvas inspection -> ask
+  // 8. Canvas inspection -> ask
   {
     canvas: {
       name: 'API Digest',
@@ -93,12 +150,12 @@ export const RAW_COPILOT_CONVERSATIONS = [
         role: 'assistant',
         payload: {
           action: 'ask',
-          reply: 'It runs a GET request to jsonplaceholder.typicode.com/posts/1 (`api_1`) and passes `{{api_1.data}}` into Qwen (`ollama_1`) to summarize.'
+          reply: 'It runs a GET request to jsonplaceholder.typicode.com/posts/1 in api_1 and passes {{api_1.data}} into Qwen in ollama_1 to summarize.'
         }
       }
     ]
   },
-  // 5. Canvas modification: append download node
+  // 9. Canvas modification: append download node
   {
     canvas: {
       name: 'API Digest',
@@ -114,12 +171,12 @@ export const RAW_COPILOT_CONVERSATIONS = [
         role: 'assistant',
         payload: {
           action: 'build',
-          reply: 'Updated your workflow by connecting a Download node (`download_1`) to save `{{ollama_1.text}}` as report.txt.',
+          reply: 'Updated your workflow by connecting a Download node to save {{ollama_1.text}} as report.txt.',
           workflow: {
             name: 'API Digest',
             nodes: [
               { id: 'api_1', type: 'api', data: { label: 'Fetch Data', url: 'https://jsonplaceholder.typicode.com/posts/1', method: 'GET' } },
-              { id: 'ollama_1', type: 'ollama', data: { label: 'Summarize', prompt: 'Summarize:\n{{api_1.data}}' } },
+              { id: 'ollama_1', type: 'ollama', data: { label: 'Summarize', prompt: 'Summarize:\n{{api_1.data}}', responseFormat: 'concise' } },
               { id: 'download_1', type: 'download', data: { label: 'Save Report', fileName: 'report.txt', text: '{{ollama_1.text}}' } }
             ],
             edges: [
@@ -131,7 +188,7 @@ export const RAW_COPILOT_CONVERSATIONS = [
       }
     ]
   },
-  // 6. Canvas modification: change an existing condition node & add email alert
+  // 10. Canvas modification: change an existing condition node & add delay + email alert
   {
     canvas: {
       name: 'Health Check',
@@ -168,7 +225,7 @@ export const RAW_COPILOT_CONVERSATIONS = [
       }
     ]
   },
-  // 7. Unrelated request ignores current canvas
+  // 11. Unrelated request ignores current canvas
   {
     canvas: {
       name: 'Old Flow',
@@ -210,7 +267,7 @@ export const RAW_COPILOT_CONVERSATIONS = [
       }
     ]
   },
-  // 8. Structured JSON extraction from text
+  // 12. Structured JSON extraction from text
   {
     turns: [
       { role: 'user', content: 'Extract invoice vendor, date, and amount as JSON from input text.' },
@@ -239,7 +296,7 @@ export const RAW_COPILOT_CONVERSATIONS = [
       }
     ]
   },
-  // 9. Multi-step chained AI pipeline (translate -> summarize)
+  // 13. Multi-step chained AI pipeline (translate -> summarize)
   {
     turns: [
       { role: 'user', content: 'Take input text, translate it to English, and then write 3 concise bullet takeaways.' },
@@ -247,12 +304,12 @@ export const RAW_COPILOT_CONVERSATIONS = [
         role: 'assistant',
         payload: {
           action: 'build',
-          reply: 'Built a 3-node workflow: `text_1` captures input, `ollama_1` translates to English, and `ollama_2` produces 3 takeaways.',
+          reply: 'Built a 3-node workflow: text_1 captures input, ollama_1 translates to English, and ollama_2 produces 3 takeaways.',
           workflow: {
             name: 'Translate & Summarize',
             nodes: [
               { id: 'text_1', type: 'text', data: { label: 'Source Text', text: 'Enter foreign-language text here.' } },
-              { id: 'ollama_1', type: 'ollama', data: { label: 'Translate', prompt: 'Translate accurately into English:\n\n{{text_1.text}}', responseFormat: 'text' } },
+              { id: 'ollama_1', type: 'ollama', data: { label: 'Translate', prompt: 'Translate accurately into English:\n\n{{text_1.text}}', responseFormat: 'concise' } },
               { id: 'ollama_2', type: 'ollama', data: { label: 'Takeaways', prompt: 'Write 3 concise bullet takeaways from:\n\n{{ollama_1.text}}', responseFormat: 'concise' } }
             ],
             edges: [
@@ -264,7 +321,7 @@ export const RAW_COPILOT_CONVERSATIONS = [
       }
     ]
   },
-  // 10. POST API request + AI classification + condition branch
+  // 14. AI classification + condition branch
   {
     turns: [
       { role: 'user', content: 'Classify a customer message as URGENT or NORMAL; if URGENT email support@acme.io.' },
@@ -272,7 +329,7 @@ export const RAW_COPILOT_CONVERSATIONS = [
         role: 'assistant',
         payload: {
           action: 'build',
-          reply: 'Built a triage router: Qwen classifies urgency (`ollama_1`), `condition_1` checks for URGENT, and urgent tickets email support@acme.io.',
+          reply: 'Built a triage router: Qwen classifies urgency in ollama_1, condition_1 checks for URGENT, and urgent tickets email support@acme.io.',
           workflow: {
             name: 'Support Ticket Router',
             nodes: [
@@ -313,7 +370,7 @@ export const RAW_COPILOT_CONVERSATIONS = [
       }
     ]
   },
-  // 11. Fetch API & draft tweet without extra download/text sink
+  // 15. Fetch API & draft tweet without extra download/text sink
   {
     turns: [
       { role: 'user', content: 'Fetch a post from https://jsonplaceholder.typicode.com/posts/1 and write a tweet about it.' },
@@ -321,7 +378,7 @@ export const RAW_COPILOT_CONVERSATIONS = [
         role: 'assistant',
         payload: {
           action: 'build',
-          reply: 'Built it: fetches the post (`api_1`) and drafts a short tweet with Qwen (`ollama_1`).',
+          reply: 'Built it: fetches the post in api_1 and drafts a short tweet with Qwen in ollama_1.',
           workflow: {
             name: 'API Post to Tweet',
             nodes: [
@@ -338,7 +395,7 @@ export const RAW_COPILOT_CONVERSATIONS = [
       }
     ]
   },
-  // 12. Condition clarifying question before building
+  // 16. Condition clarifying question before building
   {
     turns: [
       { role: 'user', content: 'Monitor my endpoint and notify me if it goes down.' },
@@ -372,6 +429,131 @@ export const RAW_COPILOT_CONVERSATIONS = [
         }
       }
     ]
+  },
+  // 17. POST API with JSON body and secret auth header
+  {
+    turns: [
+      { role: 'user', content: 'Generate an announcement with Qwen and POST it to https://hooks.acme.io/notify using my API_TOKEN secret.' },
+      {
+        role: 'assistant',
+        payload: {
+          action: 'build',
+          reply: 'Built it: drafts the announcement with Qwen and sends a POST request to hooks.acme.io/notify using {{secrets.API_TOKEN}}.',
+          workflow: {
+            name: 'AI Announcement Webhook',
+            nodes: [
+              { id: 'text_1', type: 'text', data: { label: 'Topic', text: 'Release v2.4 is live with faster local inference.' } },
+              { id: 'ollama_1', type: 'ollama', data: { label: 'Draft Announcement', prompt: 'Write a crisp 2-sentence release update from:\n{{text_1.text}}', responseFormat: 'concise' } },
+              {
+                id: 'api_1',
+                type: 'api',
+                data: {
+                  label: 'Post Webhook',
+                  url: 'https://hooks.acme.io/notify',
+                  method: 'POST',
+                  headers: '{"Authorization":"Bearer {{secrets.API_TOKEN}}"}',
+                  body: '{"message":"{{ollama_1.text}}"}'
+                }
+              }
+            ],
+            edges: [
+              { source: 'text_1', target: 'ollama_1' },
+              { source: 'ollama_1', target: 'api_1' }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  // 18. Numeric condition comparison on AI/API score
+  {
+    turns: [
+      { role: 'user', content: 'Ask Qwen to rate a product review from 1 to 10; if less than 5 save to low_rating.txt.' },
+      {
+        role: 'assistant',
+        payload: {
+          action: 'build',
+          reply: 'Built it: Qwen scores the review numerically, and reviews rated below 5 are saved to low_rating.txt.',
+          workflow: {
+            name: 'Review Score Router',
+            nodes: [
+              { id: 'text_1', type: 'text', data: { label: 'Customer Review', text: 'Shipping took two weeks and packaging arrived torn.' } },
+              { id: 'ollama_1', type: 'ollama', data: { label: 'Score 1-10', prompt: 'Return ONLY a single integer from 1 to 10 rating this review:\n{{text_1.text}}', responseFormat: 'concise' } },
+              { id: 'condition_1', type: 'condition', data: { label: 'Score < 5?', leftValue: '{{ollama_1.text}}', operator: 'lt', rightValue: '5' } },
+              { id: 'download_1', type: 'download', data: { label: 'Save Low Rating', fileName: 'low_rating.txt', text: 'Score {{ollama_1.text}}: {{text_1.text}}' } },
+              { id: 'ollama_2', type: 'ollama', data: { label: 'Positive Ack', prompt: 'Write a brief thank-you note for a good review.', responseFormat: 'concise' } }
+            ],
+            edges: [
+              { source: 'text_1', target: 'ollama_1' },
+              { source: 'ollama_1', target: 'condition_1' },
+              { source: 'condition_1', target: 'download_1', sourceHandle: 'true' },
+              { source: 'condition_1', target: 'ollama_2', sourceHandle: 'false' }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  // 19. Sandbox email workflow when user asks for test email
+  {
+    turns: [
+      { role: 'user', content: 'Summarize text with Qwen and send a test sandbox email to demo@flowforge.local' },
+      {
+        role: 'assistant',
+        payload: {
+          action: 'build',
+          reply: 'Built it: summarizes your text with Qwen and sends a test preview email to demo@flowforge.local in Sandbox Test Mode.',
+          workflow: {
+            name: 'Sandbox Email Summary',
+            nodes: [
+              { id: 'text_1', type: 'text', data: { label: 'Notes', text: 'Enter notes to summarize here.' } },
+              { id: 'ollama_1', type: 'ollama', data: { label: 'Summarize', prompt: 'Summarize cleanly:\n{{text_1.text}}', responseFormat: 'concise' } },
+              { id: 'email_1', type: 'email', data: { label: 'Sandbox Email', to: 'demo@flowforge.local', subject: 'Summary Preview', body: '{{ollama_1.text}}', testMode: true } }
+            ],
+            edges: [
+              { source: 'text_1', target: 'ollama_1' },
+              { source: 'ollama_1', target: 'email_1' }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  // 20. Canvas edit: switch model or add RAG to existing PDF node
+  {
+    canvas: {
+      name: 'Simple PDF',
+      nodes: [
+        { id: 'pdf_1', type: 'pdf', data: { label: 'Contract', fileName: 'contract.pdf' } },
+        { id: 'ollama_1', type: 'ollama', data: { label: 'Summarize', prompt: '{{pdf_1.text}}' } }
+      ],
+      edges: [{ source: 'pdf_1', target: 'ollama_1' }]
+    },
+    turns: [
+      { role: 'user', content: 'Change this to use RAG embed and retrieve to answer what the cancellation terms are.' },
+      {
+        role: 'assistant',
+        payload: {
+          action: 'build',
+          reply: 'Upgraded your workflow to use Embed and Retrieve before Qwen so it answers strictly from matching contract passages.',
+          workflow: {
+            name: 'Contract RAG Q&A',
+            nodes: [
+              { id: 'pdf_1', type: 'pdf', data: { label: 'Contract', fileName: 'contract.pdf' } },
+              { id: 'text_1', type: 'text', data: { label: 'Question', text: 'What are the cancellation terms?' } },
+              { id: 'embed_1', type: 'embed', data: { label: 'Index Contract', text: '{{pdf_1.text}}', chunkSize: 900, overlap: 150 } },
+              { id: 'retrieve_1', type: 'retrieve', data: { label: 'Find Terms', query: '{{text_1.text}}', topK: 4 } },
+              { id: 'ollama_1', type: 'ollama', data: { label: 'Grounded Answer', prompt: 'Context:\n{{retrieve_1.context}}\n\nQuestion: {{text_1.text}}', responseFormat: 'rag_grounded' } }
+            ],
+            edges: [
+              { source: 'pdf_1', target: 'embed_1' },
+              { source: 'embed_1', target: 'retrieve_1' },
+              { source: 'text_1', target: 'retrieve_1' },
+              { source: 'retrieve_1', target: 'ollama_1' }
+            ]
+          }
+        }
+      }
+    ]
   }
 ];
-

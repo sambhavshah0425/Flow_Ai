@@ -96,3 +96,49 @@ export function stripRedundantTextSinks(workflow) {
   return { ...workflow, nodes, edges };
 }
 
+/**
+ * Repairs subtle wiring mistakes made by small local models:
+ * - Ensures Condition nodes with 2 outgoing edges don't both claim the 'true' handle.
+ * - Ensures Ollama nodes downstream of Retrieve reference `{{retrieveId.context}}`
+ *   and use `responseFormat: 'rag_grounded'`.
+ * - Defaults Ollama nodes without an explicit format to `concise` (plain English).
+ */
+export function repairWorkflowWiring(workflow) {
+  const nodes = workflow.nodes.map((n) => ({ ...n, data: { ...(n.data || {}) } }));
+  const edges = workflow.edges.map((e) => ({ ...e }));
+  const nodeById = new Map(nodes.map((n) => [n.id, n]));
+
+  // 1. Fix duplicate 'true' handles out of a Condition node when 2 branches exist
+  for (const node of nodes) {
+    if (node.type !== 'condition') continue;
+    const outEdges = edges.filter((e) => e.source === node.id);
+    if (outEdges.length === 2 && outEdges[0].sourceHandle === 'true' && outEdges[1].sourceHandle === 'true') {
+      outEdges[1].sourceHandle = 'false';
+      outEdges[1].style = { stroke: '#f43f5e', strokeWidth: 2 };
+    }
+  }
+
+  // 2. Ensure Ollama nodes have crisp defaults and grounded RAG wiring
+  for (const node of nodes) {
+    if (node.type !== 'ollama') continue;
+
+    const incomingRetrieve = edges
+      .filter((e) => e.target === node.id)
+      .map((e) => nodeById.get(e.source))
+      .find((src) => src?.type === 'retrieve');
+
+    if (incomingRetrieve) {
+      const prompt = String(node.data.prompt || '');
+      if (!prompt.includes(`${incomingRetrieve.id}.context`) && !prompt.includes('retrieve.context')) {
+        node.data.prompt = `Context:\n{{${incomingRetrieve.id}.context}}\n\n${prompt}`.trim();
+      }
+      if (!node.data.responseFormat) {
+        node.data.responseFormat = 'rag_grounded';
+      }
+    } else if (!node.data.responseFormat) {
+      node.data.responseFormat = 'concise';
+    }
+  }
+
+  return { ...workflow, nodes, edges };
+}
