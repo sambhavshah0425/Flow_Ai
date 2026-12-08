@@ -1,9 +1,23 @@
 import React, { useState } from 'react';
 import { useWorkflowStore } from '../store/useWorkflowStore';
 import { api } from '../services/api';
-import { Settings, Trash2, HelpCircle, RefreshCw, Layers, Upload, FileText } from 'lucide-react';
+import { Settings, Trash2, RefreshCw, Upload, FileText } from 'lucide-react';
 
 const MAX_PDF_MB = 8;
+
+const OUTPUT_HINTS = {
+  text: ['text', 'charCount'],
+  pdf: ['text', 'fileName', 'pageCount'],
+  ollama: ['text', 'model', 'tokensUsed'],
+  gemini: ['text', 'model', 'tokensUsed'],
+  api: ['data', 'status', 'statusText'],
+  condition: ['branch', 'result'],
+  embed: ['chunks', 'model', 'indexedChars'],
+  retrieve: ['context', 'matches', 'count'],
+  email: ['messageId', 'accepted', 'previewUrl'],
+  delay: ['delayedMs', 'completedAt'],
+  download: ['fileName', 'content', 'sizeBytes']
+};
 
 export function NodeInspector() {
   const { nodes, selectedNodeId, updateNodeData, deleteNode } = useWorkflowStore();
@@ -17,12 +31,13 @@ export function NodeInspector() {
     return (
       <div className="w-72 bg-dark-800/90 border-l border-dark-700/80 p-5 backdrop-blur-md flex flex-col items-center justify-center text-center text-slate-500">
         <Settings className="w-8 h-8 mb-2 stroke-1 opacity-50" />
-        <p className="text-xs">Select a node on the canvas to inspect & configure properties.</p>
+        <p className="text-xs">Select a node on the canvas to inspect &amp; configure properties.</p>
       </div>
     );
   }
 
   const { id, type, data } = selectedNode;
+  const outputFields = OUTPUT_HINTS[type] || ['text'];
 
   const handleChange = (key, val) => {
     updateNodeData(id, { [key]: val });
@@ -94,6 +109,17 @@ export function NodeInspector() {
             disabled
             className="w-full bg-dark-900 border border-dark-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-400 font-mono"
           />
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            {outputFields.map((field) => (
+              <span
+                key={field}
+                className="text-[10px] font-mono bg-dark-900/90 text-brand-400 border border-dark-700 px-1.5 py-0.5 rounded select-all"
+                title="Copy/reference this output in downstream nodes"
+              >
+                {`{{${id}.${field}}}`}
+              </span>
+            ))}
+          </div>
         </div>
 
         <div>
@@ -185,6 +211,7 @@ export function NodeInspector() {
               >
                 <option value="qwen3:1.7b">qwen3:1.7b (Fast, 8GB RAM friendly)</option>
                 <option value="flowforge-qwen">flowforge-qwen (Custom Trained / Modelfile)</option>
+                <option value="qwen2.5:3b">qwen2.5:3b (Balanced 3B Qwen2.5)</option>
                 <option value="qwen3:4b">qwen3:4b (Higher accuracy, slower)</option>
                 <option value="qwen3:8b">qwen3:8b (Heavy, needs 16GB RAM)</option>
               </select>
@@ -263,32 +290,87 @@ export function NodeInspector() {
           </div>
         )}
 
-        {type === 'api' && (
-          <div className="space-y-3">
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-300 mb-1">HTTP Method</label>
-              <select
-                value={data.method || 'GET'}
-                onChange={(e) => handleChange('method', e.target.value)}
-                className="w-full bg-dark-900 border border-dark-600 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono"
-              >
-                <option value="GET">GET</option>
-                <option value="POST">POST</option>
-                <option value="PUT">PUT</option>
-                <option value="DELETE">DELETE</option>
-              </select>
+        {type === 'api' && (() => {
+          const method = (data.method || 'GET').toUpperCase();
+          const hasBody = method === 'POST' || method === 'PUT' || method === 'PATCH';
+          const headersValue = typeof data.headers === 'object' && data.headers !== null
+            ? JSON.stringify(data.headers, null, 2)
+            : (data.headers || '');
+          const bodyValue = typeof data.body === 'object' && data.body !== null
+            ? JSON.stringify(data.body, null, 2)
+            : (data.body || '');
+
+          return (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1">HTTP Method</label>
+                <select
+                  value={method}
+                  onChange={(e) => handleChange('method', e.target.value)}
+                  className="w-full bg-dark-900 border border-dark-600 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono"
+                >
+                  <option value="GET">GET</option>
+                  <option value="POST">POST</option>
+                  <option value="PUT">PUT</option>
+                  <option value="PATCH">PATCH</option>
+                  <option value="DELETE">DELETE</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1 flex items-center justify-between">
+                  <span>Request Endpoint URL</span>
+                  <span className="text-[10px] text-emerald-400 font-mono">&#123;&#123;var&#125;&#125; supported</span>
+                </label>
+                <input
+                  type="text"
+                  value={data.url || ''}
+                  onChange={(e) => handleChange('url', e.target.value)}
+                  placeholder="https://jsonplaceholder.typicode.com/posts/1"
+                  className="w-full bg-dark-900 border border-dark-600 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1 flex items-center justify-between">
+                  <span>Headers (JSON, optional)</span>
+                  <span className="text-[10px] text-emerald-400 font-mono">&#123;&#123;secrets.*&#125;&#125;</span>
+                </label>
+                <textarea
+                  rows={2}
+                  value={headersValue}
+                  onChange={(e) => handleChange('headers', e.target.value)}
+                  placeholder='{"Authorization": "Bearer {{secrets.API_KEY}}"}'
+                  className="w-full bg-dark-900 border border-dark-600 rounded-lg p-2 text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+              {hasBody && (
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1 flex items-center justify-between">
+                    <span>Request Body (JSON or Text)</span>
+                    <span className="text-[10px] text-emerald-400 font-mono">&#123;&#123;var&#125;&#125; supported</span>
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={bodyValue}
+                    onChange={(e) => handleChange('body', e.target.value)}
+                    placeholder='{"title": "{{text_1.text}}"}'
+                    className="w-full bg-dark-900 border border-dark-600 rounded-lg p-2 text-xs text-white font-mono focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+              )}
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1">Request Timeout (ms)</label>
+                <input
+                  type="number"
+                  min="500"
+                  max="30000"
+                  value={data.timeoutMs || 10000}
+                  onChange={(e) => handleChange('timeoutMs', parseInt(e.target.value, 10) || 10000)}
+                  className="w-full bg-dark-900 border border-dark-600 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono"
+                />
+              </div>
             </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-300 mb-1">Request Endpoint URL</label>
-              <input
-                type="text"
-                value={data.url || ''}
-                onChange={(e) => handleChange('url', e.target.value)}
-                className="w-full bg-dark-900 border border-dark-600 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono"
-              />
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         {type === 'email' && (
           <div className="space-y-3">
@@ -324,7 +406,7 @@ export function NodeInspector() {
                 className="w-full bg-dark-900 border border-dark-600 rounded-lg p-2.5 text-xs text-white font-mono focus:outline-none focus:border-sky-500"
               />
             </div>
-            <label className="flex items-center gap-2 text-[11px] text-slate-300">
+            <label className="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={data.isHtml === true}
@@ -332,6 +414,16 @@ export function NodeInspector() {
                 className="accent-sky-500"
               />
               Send body as HTML
+            </label>
+
+            <label className="flex items-center gap-2 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={data.testMode === true}
+                onChange={(e) => handleChange('testMode', e.target.checked)}
+                className="accent-amber-500"
+              />
+              <span>Sandbox Test Mode (Ethereal preview without SMTP secrets)</span>
             </label>
 
             <div className="pt-3 border-t border-dark-700/60 space-y-3">
@@ -349,7 +441,7 @@ export function NodeInspector() {
                 </div>
                 <div>
                   <label className="block text-[10px] text-slate-400 mb-1">Port</label>
-                  <input type="number" value={data.smtpPort || 587} onChange={(e) => handleChange('smtpPort', parseInt(e.target.value))}
+                  <input type="number" value={data.smtpPort || 587} onChange={(e) => handleChange('smtpPort', parseInt(e.target.value, 10) || 587)}
                     className="w-full bg-dark-900 border border-dark-700 rounded-lg px-2 py-1 text-xs text-white font-mono" />
                 </div>
                 <div>
@@ -382,18 +474,30 @@ export function NodeInspector() {
                 className="w-full bg-dark-900 border border-dark-600 rounded-lg p-2.5 text-xs text-white font-mono focus:outline-none focus:border-violet-500"
               />
             </div>
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-300 mb-1">Chunk size (chars)</label>
-              <input
-                type="number"
-                min="100"
-                value={data.chunkSize || 900}
-                onChange={(e) => handleChange('chunkSize', parseInt(e.target.value))}
-                className="w-full bg-dark-900 border border-dark-600 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono"
-              />
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1">Chunk size (chars)</label>
+                <input
+                  type="number"
+                  min="100"
+                  value={data.chunkSize || 900}
+                  onChange={(e) => handleChange('chunkSize', parseInt(e.target.value, 10) || 900)}
+                  className="w-full bg-dark-900 border border-dark-600 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1">Overlap (chars)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={data.overlap ?? 150}
+                  onChange={(e) => handleChange('overlap', parseInt(e.target.value, 10) || 0)}
+                  className="w-full bg-dark-900 border border-dark-600 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono"
+                />
+              </div>
             </div>
             <p className="text-[10px] text-slate-500 leading-relaxed">
-              Splits the text into chunks and embeds each one (Qwen embeddings via Ollama, or a free offline fallback). Wire a <span className="text-cyan-400">Retrieve</span> node after this to search them.
+              Splits the text into chunks and embeds each one (local Ollama embeddings or offline fallback). Wire a <span className="text-cyan-400">Retrieve</span> node after this to search them.
             </p>
           </div>
         )}
@@ -420,12 +524,12 @@ export function NodeInspector() {
                 min="1"
                 max="20"
                 value={data.topK || 4}
-                onChange={(e) => handleChange('topK', parseInt(e.target.value))}
+                onChange={(e) => handleChange('topK', parseInt(e.target.value, 10) || 4)}
                 className="w-full bg-dark-900 border border-dark-600 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono"
               />
             </div>
             <p className="text-[10px] text-slate-500 leading-relaxed">
-              Returns the most relevant chunks as <span className="font-mono text-cyan-400">&#123;&#123;retrieve.context&#125;&#125;</span> — feed that into a Local AI node’s prompt to answer from your document.
+              Returns the most relevant chunks as <span className="font-mono text-cyan-400">{`{{${id}.context}}`}</span> — feed that into a Local AI node’s prompt to answer from your document.
             </p>
           </div>
         )}
@@ -475,7 +579,10 @@ export function NodeInspector() {
               </div>
               {showRight && (
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">Right value</label>
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1 flex items-center justify-between">
+                    <span>Right value</span>
+                    <span className="text-[10px] text-brand-400 font-mono">&#123;&#123;var&#125;&#125; supported</span>
+                  </label>
                   <input
                     type="text"
                     value={data.rightValue || ''}
@@ -498,8 +605,10 @@ export function NodeInspector() {
             <label className="block text-[11px] font-semibold text-slate-300 mb-1">Delay Duration (milliseconds)</label>
             <input
               type="number"
+              min="10"
+              max="25000"
               value={data.delayMs || 1000}
-              onChange={(e) => handleChange('delayMs', parseInt(e.target.value))}
+              onChange={(e) => handleChange('delayMs', parseInt(e.target.value, 10) || 1000)}
               className="w-full bg-dark-900 border border-dark-600 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono"
             />
           </div>
@@ -517,11 +626,15 @@ export function NodeInspector() {
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold text-slate-300 mb-1">Content Input Template</label>
+              <label className="block text-[11px] font-semibold text-slate-300 mb-1 flex items-center justify-between">
+                <span>Content Input Template</span>
+                <span className="text-[10px] text-cyan-400 font-mono">&#123;&#123;var&#125;&#125; supported</span>
+              </label>
               <textarea
                 rows={3}
                 value={data.text || ''}
                 onChange={(e) => handleChange('text', e.target.value)}
+                placeholder="{{ollama_1.text}}"
                 className="w-full bg-dark-900 border border-dark-600 rounded-lg p-2 text-xs text-white font-mono"
               />
             </div>
@@ -542,7 +655,7 @@ export function NodeInspector() {
               min="1"
               max="5"
               value={data.maxRetries || 1}
-              onChange={(e) => handleChange('maxRetries', parseInt(e.target.value))}
+              onChange={(e) => handleChange('maxRetries', parseInt(e.target.value, 10) || 1)}
               className="w-full bg-dark-900 border border-dark-700 rounded-lg px-2 py-1 text-xs text-white font-mono"
             />
           </div>
@@ -550,8 +663,9 @@ export function NodeInspector() {
             <label className="block text-[10px] text-slate-400 mb-1">Delay (ms)</label>
             <input
               type="number"
+              min="100"
               value={data.retryDelayMs || 1000}
-              onChange={(e) => handleChange('retryDelayMs', parseInt(e.target.value))}
+              onChange={(e) => handleChange('retryDelayMs', parseInt(e.target.value, 10) || 1000)}
               className="w-full bg-dark-900 border border-dark-700 rounded-lg px-2 py-1 text-xs text-white font-mono"
             />
           </div>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useExecutionStore } from '../store/useExecutionStore';
-import { Terminal, Activity, CheckCircle, AlertTriangle, ChevronUp, ChevronDown, Clock, Zap, Code2, Download } from 'lucide-react';
+import { Terminal, Activity, CheckCircle, ChevronUp, ChevronDown, Clock, Zap, Code2, Download, ExternalLink, AlertTriangle } from 'lucide-react';
 
 // Saves content to the user's disk via a temporary object URL. Using a Blob
 // (rather than the node's data: URL) is more reliable for large content and is
@@ -136,6 +136,7 @@ function OutputCard({ node, value }) {
     value && typeof value === 'object' && value.fileName && (value.content != null || value.downloadUrl);
   const downloadContent = isDownloadable ? (value.content ?? getPreviewText(value)) : '';
   const downloadBase = isDownloadable ? value.fileName.replace(/\.[^.]+$/, '') : 'output';
+  const emailPreviewUrl = value && typeof value === 'object' ? value.previewUrl : null;
 
   return (
     <div className="bg-dark-900/80 p-3 rounded-lg border border-dark-800 space-y-2">
@@ -149,8 +150,25 @@ function OutputCard({ node, value }) {
           )}
         </div>
         <div className="flex items-center gap-3">
+          {emailPreviewUrl && (
+            <a
+              href={emailPreviewUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-1 text-[10px] font-semibold text-sky-400 hover:text-sky-300"
+            >
+              <ExternalLink className="w-3 h-3" /> Email Preview
+            </a>
+          )}
           {isDownloadable && (
             <>
+              <button
+                onClick={() => triggerDownload(value.fileName, downloadContent)}
+                className="flex items-center gap-1 text-[10px] font-semibold text-brand-400 hover:text-brand-300"
+                title={`Download ${value.fileName}`}
+              >
+                <Download className="w-3 h-3" /> {value.fileName}
+              </button>
               <button
                 onClick={() => triggerDownload(`${downloadBase}.txt`, markdownToPlainText(downloadContent))}
                 className="flex items-center gap-1 text-[10px] font-semibold text-emerald-400 hover:text-emerald-300"

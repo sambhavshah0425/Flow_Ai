@@ -66,4 +66,15 @@ describe('emailHandler unresolved-secret guard', () => {
     );
     expect(sendMail).toHaveBeenCalledTimes(1);
   });
+
+  it('delivers via Sandbox Test Mode without requiring Secrets Vault credentials', async () => {
+    sendMail.mockClear();
+    const out = await emailHandler(
+      node({ ...CONFIGURED, testMode: true }),
+      ctx({})
+    );
+    expect(out.testMode).toBe(true);
+    expect(out.accepted).toContain('a@b.c');
+    expect(out.messageId).toBeTruthy();
+  });
 });

@@ -197,9 +197,9 @@ Reference any upstream node output, encrypted secret, or workflow variable using
 
 ## 🧪 Testing & Build
 
-Run the backend test suite (11 Vitest suites / 90 tests covering auth, copilot guards, workflow normalization, DAG validation, variable resolution, node handlers, and execution authorization):
+Run the backend test suite (11 Vitest suites / 100 tests covering auth, copilot guards, workflow normalization, DAG validation, variable resolution, node handlers, and execution authorization):
 ```bash
-npm --prefix backend test
+npm test
 ```
 
 Build the production frontend bundle:

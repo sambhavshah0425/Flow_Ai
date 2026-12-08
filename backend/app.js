@@ -22,9 +22,11 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Rate Limiters Configuration
+const isProd = process.env.NODE_ENV === 'production';
+
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5, // 5 requests
+  max: isProd ? 10 : 100,
   message: { success: false, message: 'Too many authentication attempts. Please try again after 15 minutes.' },
   standardHeaders: true,
   legacyHeaders: false
@@ -32,7 +34,7 @@ const authLimiter = rateLimit({
 
 const executionLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 20, // 20 requests
+  max: isProd ? 30 : 200,
   message: { success: false, message: 'Too many workflow execution requests. Please try again after 15 minutes.' },
   standardHeaders: true,
   legacyHeaders: false
@@ -40,7 +42,7 @@ const executionLimiter = rateLimit({
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // 100 requests
+  max: isProd ? 150 : 1000,
   message: { success: false, message: 'Too many requests. Please try again after 15 minutes.' },
   standardHeaders: true,
   legacyHeaders: false
