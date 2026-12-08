@@ -74,6 +74,33 @@ export function SecretsModal({ isOpen, onClose }) {
         {/* Add Secret Form */}
         <form onSubmit={handleAddSecret} className="space-y-3 mb-6 bg-dark-900/60 p-4 rounded-xl border border-dark-700/60">
           <div>
+            <div className="text-[10px] text-slate-400 mb-1.5">Quick-fill Email SMTP keys:</div>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => { setKeyName('SMTP_HOST'); setKeyValue('smtp.gmail.com'); }}
+                className="px-2 py-0.5 rounded bg-dark-800 hover:bg-dark-700 border border-dark-600 text-[10px] font-mono text-sky-300"
+              >
+                + SMTP_HOST
+              </button>
+              <button
+                type="button"
+                onClick={() => { setKeyName('SMTP_USER'); setKeyValue(''); }}
+                className="px-2 py-0.5 rounded bg-dark-800 hover:bg-dark-700 border border-dark-600 text-[10px] font-mono text-sky-300"
+              >
+                + SMTP_USER
+              </button>
+              <button
+                type="button"
+                onClick={() => { setKeyName('SMTP_PASS'); setKeyValue(''); }}
+                className="px-2 py-0.5 rounded bg-dark-800 hover:bg-dark-700 border border-dark-600 text-[10px] font-mono text-sky-300"
+              >
+                + SMTP_PASS
+              </button>
+            </div>
+          </div>
+
+          <div>
             <label className="block text-xs font-medium text-slate-300 mb-1">Secret Key Name (e.g. SMTP_PASS)</label>
             <input
               type="text"

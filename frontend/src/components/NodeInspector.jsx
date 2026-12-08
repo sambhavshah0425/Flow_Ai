@@ -417,14 +417,14 @@ export function NodeInspector() {
               Send body as HTML
             </label>
 
-            <label className="flex items-center gap-2 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-2 cursor-pointer">
+            <label className="flex items-start gap-2 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={data.testMode === true}
                 onChange={(e) => handleChange('testMode', e.target.checked)}
-                className="accent-amber-500"
+                className="accent-amber-500 mt-0.5"
               />
-              <span>Sandbox Test Mode (Ethereal preview without SMTP secrets)</span>
+              <span>Sandbox Test Mode (uses Ethereal preview if Vault SMTP secrets aren&apos;t set; sends real email once Vault keys exist)</span>
             </label>
 
             <div className="pt-3 border-t border-dark-700/60 space-y-3">

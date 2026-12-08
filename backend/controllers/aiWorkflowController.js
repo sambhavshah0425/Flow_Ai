@@ -411,6 +411,7 @@ export function normalizeAndValidateWorkflow(rawWorkflow) {
       data.smtpPort = data.smtpPort || 587;
       data.smtpUser = data.smtpUser || '{{secrets.SMTP_USER}}';
       data.smtpPass = data.smtpPass || '{{secrets.SMTP_PASS}}';
+      if (data.testMode === undefined) data.testMode = true;
     }
 
     const normalizedNode = {

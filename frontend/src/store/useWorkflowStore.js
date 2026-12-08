@@ -208,7 +208,7 @@ export const useWorkflowStore = create((set, get) => ({
           to: '',
           subject: 'FlowForge notification',
           body: '{{ollama.text}}',
-          testMode: false,
+          testMode: true,
           smtpHost: '{{secrets.SMTP_HOST}}',
           smtpPort: 587,
           smtpUser: '{{secrets.SMTP_USER}}',
