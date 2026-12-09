@@ -1,7 +1,9 @@
 import axios from 'axios';
 
 export const api = axios.create({
-  baseURL: '/api',
+  // In production VITE_API_URL points at the Render backend (e.g. https://flowforge-api.onrender.com).
+  // In dev it is empty so Vite's proxy handles /api.
+  baseURL: `${import.meta.env.VITE_API_URL || ''}/api`,
   headers: {
     'Content-Type': 'application/json'
   }

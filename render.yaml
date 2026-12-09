@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: flowforge-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    plan: free
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false        # MongoDB Atlas connection string
+      - key: CLIENT_URL
+        sync: false        # Vercel URL, e.g. https://your-app.vercel.app (no trailing slash)
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        sync: false        # 64 hex chars: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+      - key: OLLAMA_BASE_URL
+        value: http://localhost:11434   # no Ollama in the cloud; AI nodes need a reachable Ollama host
