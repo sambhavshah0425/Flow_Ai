@@ -34,7 +34,7 @@ function AppShell() {
   const [secretsOpen, setSecretsOpen] = useState(false);
   const location = useLocation();
   const isPublicMarketing = PUBLIC_MARKETING_ROUTES.has(location.pathname);
-  const isAppRoute = ['/login', '/dashboard', '/builder'].includes(location.pathname);
+  const isAppRoute = ['/dashboard', '/builder'].includes(location.pathname);
 
   useEffect(() => {
     checkAuth();

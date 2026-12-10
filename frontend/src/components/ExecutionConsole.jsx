@@ -262,17 +262,17 @@ function OutputCard({ node, value }) {
   const emailPreviewUrl = value && typeof value === 'object' ? value.previewUrl : null;
 
   return (
-    <div className="bg-dark-900/90 p-3.5 rounded-xl border border-dark-700/80 space-y-2.5 font-sans">
+    <div className="bg-[#0D0D12] p-4 border border-white/[0.1] space-y-2.5 font-sans">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-brand-400 font-bold text-xs">{node?.label || node?.id}</span>
+          <span className="text-[#38BDF8] font-medium text-xs">{node?.label || node?.id}</span>
           {node?.type && (
-            <span className="text-[10px] font-mono uppercase tracking-wide text-slate-400 bg-dark-800 px-1.5 py-0.5 rounded border border-dark-700">
+            <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-400 bg-white/[0.03] px-1.5 py-0.5 border border-white/[0.1]">
               {node.type}
             </span>
           )}
           {meta.map((tag, i) => (
-            <span key={i} className="text-[10px] font-mono text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded">
+            <span key={i} className="text-[10px] font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-400/25 px-2 py-0.5">
               {tag}
             </span>
           ))}
@@ -329,21 +329,21 @@ function OutputCard({ node, value }) {
         </div>
       </div>
 
-      <div className="text-slate-100 text-[13px] leading-relaxed whitespace-pre-wrap bg-dark-950/60 border border-dark-800/80 rounded-lg p-3">
-        {display || <span className="italic text-slate-500">(no output)</span>}
+      <div className="text-zinc-100 text-[13px] leading-relaxed whitespace-pre-wrap bg-[#0B0B10] border border-white/[0.085] p-3">
+        {display || <span className="italic text-zinc-500">(no output)</span>}
       </div>
 
       {isLong && (
         <button
           onClick={() => setExpanded(!expanded)}
-          className="text-[11px] font-semibold text-brand-400 hover:text-brand-300"
+          className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#38BDF8] hover:text-white"
         >
           {expanded ? 'Show less' : `Show full output (${summary.length.toLocaleString()} chars)`}
         </button>
       )}
 
       {showRaw && (
-        <pre className="font-mono text-emerald-300 text-[11px] whitespace-pre-wrap overflow-x-auto bg-dark-950 p-2.5 rounded-lg border border-dark-800">
+        <pre className="font-mono text-emerald-300 text-[11px] whitespace-pre-wrap overflow-x-auto bg-[#09090D] p-3 border border-white/[0.085]">
           {typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value)}
         </pre>
       )}
@@ -382,28 +382,28 @@ export function ExecutionConsole({ nodes = [], edges = [] }) {
   }, [isExecuting, metrics, dedupedOutputs.length]);
 
   return (
-    <div className="bg-dark-950/95 border-t border-dark-700/80 backdrop-blur-xl transition-all duration-300 z-30">
+    <div className="bg-[#0B0B10]/96 border-t border-white/[0.085] backdrop-blur-xl transition-all duration-300 z-30 text-white">
       {/* Header Bar */}
-      <div className="h-10 px-4 bg-dark-900/80 border-b border-dark-800 flex items-center justify-between">
+      <div className="h-10 px-4 bg-[#0D0D12] border-b border-white/[0.085] flex items-center justify-between">
         <div className="flex items-center gap-4">
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="flex items-center gap-2 text-xs font-bold text-slate-200 hover:text-white"
+            className="flex items-center gap-2 lp-mono text-[11px] uppercase tracking-[0.18em] text-zinc-200 hover:text-white"
           >
-            <Terminal className="w-4 h-4 text-brand-400" />
+            <Terminal className="w-3.5 h-3.5 text-[#38BDF8]" />
             Execution Console
             {isOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
           </button>
 
           {/* Status Pills */}
           {isExecuting && (
-            <span className="flex items-center gap-1.5 text-[11px] text-brand-400 font-mono bg-brand-500/10 px-2 py-0.5 rounded border border-brand-500/20">
-              <span className="w-2 h-2 rounded-full bg-brand-400 animate-ping" /> Executing DAG Pipeline...
+            <span className="flex items-center gap-1.5 text-[10px] text-[#38BDF8] font-mono uppercase px-2 py-0.5 bg-[#38BDF8]/10 border border-[#38BDF8]/30">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8] animate-ping" /> Executing DAG Pipeline...
             </span>
           )}
 
           {metrics && !isExecuting && (
-            <span className="flex items-center gap-1.5 text-[11px] text-emerald-400 font-mono bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+            <span className="flex items-center gap-1.5 text-[10px] text-emerald-300 font-mono uppercase px-2 py-0.5 bg-emerald-500/10 border border-emerald-400/30">
               <CheckCircle className="w-3 h-3" /> Execution Complete ({metrics.totalDurationMs}ms)
             </span>
           )}
@@ -413,24 +413,30 @@ export function ExecutionConsole({ nodes = [], edges = [] }) {
         <div className="flex items-center gap-1">
           <button
             onClick={() => { setIsOpen(true); setActiveTab('logs'); }}
-            className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
-              activeTab === 'logs' ? 'bg-dark-700 text-white' : 'text-slate-400 hover:text-slate-200'
+            className={`px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] border transition-colors ${
+              activeTab === 'logs'
+                ? 'bg-white/[0.08] border-white/25 text-white'
+                : 'border-transparent text-zinc-400 hover:text-zinc-200'
             }`}
           >
             Logs ({logs.length})
           </button>
           <button
             onClick={() => { setIsOpen(true); setActiveTab('outputs'); }}
-            className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
-              activeTab === 'outputs' ? 'bg-brand-600/30 text-brand-300 border border-brand-500/30' : 'text-slate-400 hover:text-slate-200'
+            className={`px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] border transition-colors ${
+              activeTab === 'outputs'
+                ? 'bg-[#38BDF8]/15 text-[#38BDF8] border-[#38BDF8]/40'
+                : 'border-transparent text-zinc-400 hover:text-zinc-200'
             }`}
           >
             Outputs ({dedupedOutputs.length})
           </button>
           <button
             onClick={() => { setIsOpen(true); setActiveTab('metrics'); }}
-            className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
-              activeTab === 'metrics' ? 'bg-dark-700 text-white' : 'text-slate-400 hover:text-slate-200'
+            className={`px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] border transition-colors ${
+              activeTab === 'metrics'
+                ? 'bg-white/[0.08] border-white/25 text-white'
+                : 'border-transparent text-zinc-400 hover:text-zinc-200'
             }`}
           >
             Metrics
@@ -438,7 +444,7 @@ export function ExecutionConsole({ nodes = [], edges = [] }) {
           {isOpen && (
             <button
               onClick={() => setIsExpandedHeight(!isExpandedHeight)}
-              className="ml-2 p-1 rounded text-slate-400 hover:text-white hover:bg-dark-800 transition-colors"
+              className="ml-2 p-1 border border-transparent hover:border-white/[0.12] text-zinc-400 hover:text-white transition-colors"
               title={isExpandedHeight ? 'Compact Console' : 'Expand Console'}
             >
               {isExpandedHeight ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
@@ -449,23 +455,23 @@ export function ExecutionConsole({ nodes = [], edges = [] }) {
 
       {/* Console Drawer Content */}
       {isOpen && (
-        <div className={`${isExpandedHeight ? 'h-80' : 'h-56'} overflow-y-auto p-4 text-xs text-slate-300 space-y-1 transition-all`}>
+        <div className={`${isExpandedHeight ? 'h-80' : 'h-56'} overflow-y-auto p-4 text-xs text-zinc-300 space-y-1 transition-all`}>
           {activeTab === 'logs' && (
             <div className="font-mono">
               {logs.length === 0 ? (
-                <div className="text-slate-500 italic py-4 text-center">No execution logs yet. Click "Run Workflow" above to execute.</div>
+                <div className="text-zinc-500 italic py-4 text-center">No execution logs yet. Click "Run Workflow" above to execute.</div>
               ) : (
                 logs.map((log, idx) => (
-                  <div key={idx} className="flex items-start gap-3 py-1 border-b border-dark-800/60 font-mono text-[11px]">
-                    <span className="text-slate-500 select-none">[{new Date(log.timestamp).toLocaleTimeString()}]</span>
-                    <span className={`uppercase font-bold text-[10px] px-1 rounded ${
-                      log.level === 'error' ? 'bg-red-500/20 text-red-400' :
-                      log.level === 'warn' ? 'bg-amber-500/20 text-amber-400' : 'bg-brand-500/20 text-brand-400'
+                  <div key={idx} className="flex items-start gap-3 py-1.5 border-b border-white/[0.06] font-mono text-[11px]">
+                    <span className="text-zinc-500 select-none">[{new Date(log.timestamp).toLocaleTimeString()}]</span>
+                    <span className={`uppercase font-bold text-[10px] px-1.5 border ${
+                      log.level === 'error' ? 'bg-red-500/15 border-red-400/30 text-red-400' :
+                      log.level === 'warn' ? 'bg-amber-500/15 border-amber-400/30 text-amber-300' : 'bg-[#38BDF8]/15 border-[#38BDF8]/30 text-[#38BDF8]'
                     }`}>
                       {log.level}
                     </span>
-                    <span className="text-slate-400">[{log.nodeId}]</span>
-                    <span className="text-slate-200 flex-1">{log.message}</span>
+                    <span className="text-zinc-400">[{log.nodeId}]</span>
+                    <span className="text-zinc-200 flex-1">{log.message}</span>
                   </div>
                 ))
               )}
@@ -475,7 +481,7 @@ export function ExecutionConsole({ nodes = [], edges = [] }) {
           {activeTab === 'outputs' && (
             <div className="space-y-3">
               {dedupedOutputs.length === 0 ? (
-                <div className="text-slate-500 italic py-4 text-center font-sans">No node outputs captured yet. Run a workflow to inspect results here.</div>
+                <div className="text-zinc-500 italic py-4 text-center font-sans">No node outputs captured yet. Run a workflow to inspect results here.</div>
               ) : (
                 dedupedOutputs.map(([key, value]) => (
                   <OutputCard key={key} node={nodesById[key] || { id: key }} value={value} />
@@ -485,22 +491,22 @@ export function ExecutionConsole({ nodes = [], edges = [] }) {
           )}
 
           {activeTab === 'metrics' && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-2 font-mono">
-              <div className="bg-dark-900 p-3 rounded-xl border border-dark-800">
-                <div className="text-[10px] text-slate-400 flex items-center gap-1"><Clock className="w-3 h-3" /> Total Duration</div>
-                <div className="text-base font-bold text-white mt-1">{metrics?.totalDurationMs || 0} ms</div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-white/[0.085] border border-white/[0.085] font-mono">
+              <div className="bg-[#0D0D12] p-4">
+                <div className="text-[10px] uppercase tracking-[0.16em] text-zinc-400 flex items-center gap-1.5"><Clock className="w-3 h-3 text-[#38BDF8]" /> Total Duration</div>
+                <div className="text-base font-medium text-white mt-1.5">{metrics?.totalDurationMs || 0} ms</div>
               </div>
-              <div className="bg-dark-900 p-3 rounded-xl border border-dark-800">
-                <div className="text-[10px] text-slate-400 flex items-center gap-1"><Zap className="w-3 h-3" /> AI Tokens Used</div>
-                <div className="text-base font-bold text-purple-400 mt-1">{metrics?.tokensUsed || 0} Tokens</div>
+              <div className="bg-[#0D0D12] p-4">
+                <div className="text-[10px] uppercase tracking-[0.16em] text-zinc-400 flex items-center gap-1.5"><Zap className="w-3 h-3 text-[#EC4899]" /> AI Tokens Used</div>
+                <div className="text-base font-medium text-[#EC4899] mt-1.5">{metrics?.tokensUsed || 0} Tokens</div>
               </div>
-              <div className="bg-dark-900 p-3 rounded-xl border border-dark-800">
-                <div className="text-[10px] text-slate-400 flex items-center gap-1"><Activity className="w-3 h-3" /> Nodes Executed</div>
-                <div className="text-base font-bold text-emerald-400 mt-1">{metrics?.nodesExecuted || 0} Nodes</div>
+              <div className="bg-[#0D0D12] p-4">
+                <div className="text-[10px] uppercase tracking-[0.16em] text-zinc-400 flex items-center gap-1.5"><Activity className="w-3 h-3 text-emerald-400" /> Nodes Executed</div>
+                <div className="text-base font-medium text-emerald-400 mt-1.5">{metrics?.nodesExecuted || 0} Nodes</div>
               </div>
-              <div className="bg-dark-900 p-3 rounded-xl border border-dark-800">
-                <div className="text-[10px] text-slate-400 flex items-center gap-1"><Code2 className="w-3 h-3" /> Retries Triggered</div>
-                <div className="text-base font-bold text-amber-400 mt-1">{metrics?.retryCount || 0}</div>
+              <div className="bg-[#0D0D12] p-4">
+                <div className="text-[10px] uppercase tracking-[0.16em] text-zinc-400 flex items-center gap-1.5"><Code2 className="w-3 h-3 text-amber-300" /> Retries Triggered</div>
+                <div className="text-base font-medium text-amber-300 mt-1.5">{metrics?.retryCount || 0}</div>
               </div>
             </div>
           )}

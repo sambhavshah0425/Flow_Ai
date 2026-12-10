@@ -1,140 +1,136 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, FlowArrow, Sparkle } from '@phosphor-icons/react';
+import { ArrowUpRight, CaretDown, X } from '@phosphor-icons/react';
 
 const NAV_ITEMS = [
-  { id: 'preview', label: 'Simulation' },
-  { id: 'architecture', label: 'Architecture' },
-  { id: 'how-it-works', label: 'Pipeline' },
+  { id: 'product', label: 'Solutions', hasMenu: true },
+  { id: 'preview', label: 'Live Studio' },
+  { id: 'architecture', label: 'Architecture', hasMenu: true },
+  { id: 'reviews', label: 'Reviews' },
   { id: 'pricing', label: 'Pricing' },
   { id: 'faq', label: 'FAQ' }
 ];
 
 export function LandingNavbar() {
-  const [activeId, setActiveId] = useState('preview');
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  useEffect(() => {
-    const sections = NAV_ITEMS.map((item) => document.getElementById(item.id)).filter(Boolean);
-    if (sections.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible.length > 0) {
-          setActiveId(visible[0].target.id);
-        }
-      },
-      { rootMargin: '-30% 0px -55% 0px', threshold: [0.1, 0.4] }
-    );
-
-    sections.forEach((sec) => observer.observe(sec));
-    return () => observer.disconnect();
-  }, []);
+  const [showAnnouncement, setShowAnnouncement] = useState(true);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="fixed top-4 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
-      <nav
-        aria-label="Primary navigation"
-        className="pointer-events-auto w-full md:w-fit bg-[#0A0A0C]/85 backdrop-blur-xl border border-white/10 rounded-2xl p-2 flex items-center justify-between gap-4 shadow-2xl"
-      >
-        <a
-          href="#top"
-          className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-white hover:text-[#CCFF00] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#CCFF00]"
-        >
-          <span className="w-8 h-8 rounded-lg bg-black border border-white/20 text-[#CCFF00] flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(204,255,0,0.25)]">
-            <FlowArrow size={18} weight="bold" aria-hidden="true" />
-          </span>
-          <div className="flex flex-col text-left">
-            <span className="text-xs font-bold tracking-tight text-white flex items-center gap-1.5">
-              FlowForge <span className="text-[#CCFF00] font-mono text-[10px] uppercase px-1 rounded bg-[#CCFF00]/10 border border-[#CCFF00]/30">Relay</span>
-            </span>
-          </div>
-        </a>
-
-        <ul className="hidden md:flex items-center gap-1">
-          {NAV_ITEMS.map((item) => {
-            const isActive = activeId === item.id;
-            return (
-              <li key={item.id}>
-                <a
-                  href={`#${item.id}`}
-                  className={`block px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                    isActive
-                      ? 'bg-white/10 text-white font-semibold'
-                      : 'text-zinc-400 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  {item.label}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-
-        <div className="flex items-center gap-2">
-          <Link
-            to="/login"
-            className="hidden md:inline-flex items-center gap-2 py-1.5 px-3.5 rounded-xl bg-white text-black hover:bg-[#CCFF00] hover:shadow-[0_0_20px_rgba(204,255,0,0.3)] text-xs font-semibold transition-all duration-200"
+    <header className="fixed top-0 inset-x-0 z-50 bg-[#0D0D12]/90 backdrop-blur-md">
+      {/* Slim Top Announcement Bar */}
+      {showAnnouncement && (
+        <div className="h-8 px-4 sm:px-6 border-b border-white/[0.085] flex items-center justify-between text-[11px] bg-[#0B0B10]">
+          <a
+            href="#preview"
+            className="flex items-center gap-2 text-zinc-300 hover:text-white transition-colors truncate"
           >
-            <span>Launch Studio</span>
-            <ArrowRight size={13} weight="bold" aria-hidden="true" />
-          </Link>
+            <span className="lp-mono uppercase tracking-[0.14em] text-[10px] text-white font-semibold">
+              NEW:
+            </span>
+            <span className="truncate">
+              FlowForge V2.4 Is Live — Local Qwen3 Copilot, 10 Native DAG Nodes &amp; Sandbox Email
+            </span>
+            <ArrowUpRight size={12} className="shrink-0 text-zinc-400" />
+          </a>
 
           <button
             type="button"
-            onClick={() => setMenuOpen((prev) => !prev)}
-            aria-expanded={menuOpen}
-            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="md:hidden w-9 h-9 rounded-xl bg-zinc-900 border border-white/10 flex items-center justify-center text-white"
+            onClick={() => setShowAnnouncement(false)}
+            aria-label="Dismiss announcement"
+            className="text-zinc-500 hover:text-white p-1 transition-colors shrink-0"
           >
-            <span className="relative w-4 h-3 flex flex-col justify-between" aria-hidden="true">
-              <span
-                className={`block h-0.5 w-4 bg-white rounded-full transition-transform duration-300 origin-center ${
-                  menuOpen ? 'translate-y-[5px] rotate-45' : ''
-                }`}
-              />
-              <span
-                className={`block h-0.5 w-4 bg-white rounded-full transition-opacity duration-200 ${
-                  menuOpen ? 'opacity-0' : 'opacity-100'
-                }`}
-              />
-              <span
-                className={`block h-0.5 w-4 bg-white rounded-full transition-transform duration-300 origin-center ${
-                  menuOpen ? '-translate-y-[5px] -rotate-45' : ''
-                }`}
-              />
-            </span>
+            <X size={13} />
           </button>
         </div>
-      </nav>
+      )}
 
-      {/* Mobile Drawer */}
-      {menuOpen && (
-        <div className="md:hidden fixed inset-x-4 top-20 bg-[#0E0E12] border border-white/15 rounded-2xl p-5 shadow-2xl space-y-4 pointer-events-auto">
-          <ul className="space-y-2">
+      {/* Segmented Architectural Grid Header */}
+      <nav
+        aria-label="Primary navigation"
+        className="h-14 border-b border-white/[0.085] grid grid-cols-[auto_1fr_auto] items-stretch"
+      >
+        {/* Left: Rainbow-Bordered Bot Icon + FlowForge Wordmark */}
+        <a
+          href="#intro"
+          className="px-4 sm:px-6 border-r border-white/[0.085] flex items-center gap-3 hover:bg-white/[0.02] transition-colors"
+        >
+          <span className="cgpt-rainbow-border rounded-lg w-7 h-7 flex items-center justify-center shrink-0">
+            <span className="cgpt-rainbow-border-inner rounded-[7px] flex items-center justify-center">
+              <span className="flex items-center gap-1" aria-hidden="true">
+                <span className="w-1 h-2 bg-white rounded-full" />
+                <span className="w-1 h-2 bg-white rounded-full" />
+              </span>
+            </span>
+          </span>
+          <span className="text-sm font-medium tracking-tight text-white">
+            FlowForge
+          </span>
+        </a>
+
+        {/* Center Links */}
+        <div className="hidden lg:flex items-center justify-between px-6">
+          <ul className="flex items-center gap-6">
             {NAV_ITEMS.map((item) => (
               <li key={item.id}>
                 <a
                   href={`#${item.id}`}
-                  onClick={() => setMenuOpen(false)}
-                  className="block px-3 py-2 rounded-lg text-sm text-zinc-300 hover:text-white hover:bg-white/5"
+                  className="inline-flex items-center gap-1 text-xs text-zinc-300 hover:text-white transition-colors"
                 >
-                  {item.label}
+                  <span>{item.label}</span>
+                  {item.hasMenu && <CaretDown size={10} className="text-zinc-500" />}
                 </a>
               </li>
             ))}
           </ul>
+
+          <div className="flex items-center h-full border-l border-white/[0.085] pl-6">
+            <a
+              href="#nodes"
+              className="inline-flex items-center gap-1.5 text-xs text-zinc-300 hover:text-white transition-colors"
+            >
+              <span>Node Registry</span>
+              <ArrowUpRight size={12} className="text-zinc-400" />
+            </a>
+          </div>
+        </div>
+
+        {/* Spacer on mobile */}
+        <div className="lg:hidden" />
+
+        {/* Right: Segmented CTA Cell */}
+        <div className="border-l border-white/[0.085] px-3 sm:px-5 flex items-center gap-2">
           <Link
             to="/login"
-            onClick={() => setMenuOpen(false)}
-            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#CCFF00] text-black font-semibold text-xs"
+            className="cgpt-cta-btn px-4 py-2 lp-mono text-[10px] sm:text-[11px] tracking-[0.16em] uppercase text-white inline-flex items-center gap-2"
           >
-            <span>Launch Studio</span>
-            <ArrowRight size={14} weight="bold" />
+            <span className="text-[9px] text-amber-300" aria-hidden="true">••</span>
+            <span>LAUNCH STUDIO</span>
           </Link>
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen((p) => !p)}
+            aria-label="Toggle mobile menu"
+            className="lg:hidden p-2 border border-white/15 text-zinc-300 hover:text-white"
+          >
+            {mobileOpen ? <X size={16} /> : <span className="lp-mono text-[10px]">MENU</span>}
+          </button>
+        </div>
+      </nav>
+
+      {/* Mobile Nav Dropdown */}
+      {mobileOpen && (
+        <div className="lg:hidden bg-[#0D0D12] border-b border-white/10 p-4 space-y-2">
+          {NAV_ITEMS.map((item) => (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              onClick={() => setMobileOpen(false)}
+              className="block px-3 py-2 text-xs text-zinc-300 hover:text-white border border-transparent hover:border-white/10"
+            >
+              {item.label}
+            </a>
+          ))}
         </div>
       )}
     </header>

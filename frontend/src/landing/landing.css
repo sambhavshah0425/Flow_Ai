@@ -1,55 +1,148 @@
 /**
  * FlowForge OS public landing & legal design tokens.
  * Scoped strictly inside .lp-root so authenticated app routes remain unchanged.
+ * Aesthetic: ChainGPT (CGPT X AWWWRDS) deep obsidian #0D0D12, 1px hairline
+ * architectural grid, L-corner brackets, and prismatic rainbow visor accents.
  */
 
 .lp-root {
-  font-family: 'Geist', ui-sans-serif, system-ui, sans-serif;
-  background-color: #000000;
+  font-family: 'Inter', 'Geist', ui-sans-serif, system-ui, sans-serif;
+  background-color: #0D0D12;
   color: #FFFFFF;
 }
 
 .lp-root .lp-mono {
-  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-family: 'JetBrains Mono', 'Geist Mono', ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
 }
 
-/* Hero text gradient (the only permitted gradient in the system) */
-.lp-root .lp-hero-gradient {
-  background: linear-gradient(90deg, #FFFFFF 0%, #9B9B9B 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* Prismatic Rainbow Gradient Border & Accents (ChainGPT Signature) */
+.lp-root .cgpt-rainbow-border {
+  position: relative;
+  background: linear-gradient(135deg, #6366F1 0%, #38BDF8 28%, #FACC15 55%, #F97316 78%, #EC4899 100%);
+  padding: 1px;
 }
 
-/* B1. Named Text Styles */
+.lp-root .cgpt-rainbow-border-inner {
+  background: #0D0D12;
+  width: 100%;
+  height: 100%;
+}
+
+/* Chamfered angled outline box for hero keywords ("Agentic" / "Workflow AI") */
+.lp-root .cgpt-chamfer-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14em 0.42em 0.18em;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.9), rgba(56, 189, 248, 0.85), rgba(250, 204, 21, 0.85), rgba(249, 115, 22, 0.9), rgba(236, 72, 153, 0.9));
+  clip-path: polygon(10px 0%, 100% 0%, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0% 100%, 0% 10px);
+}
+
+.lp-root .cgpt-chamfer-box-inner {
+  background: #0D0D12;
+  display: block;
+  padding: 0.08em 0.34em 0.12em;
+  clip-path: polygon(9px 0%, 100% 0%, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0% 100%, 0% 9px);
+}
+
+/* Subtle chamfered outline pill ("Your Gateway") */
+.lp-root .cgpt-chamfer-subtle {
+  position: relative;
+  display: inline-block;
+  padding: 0.08em 0.38em 0.12em;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: 6px;
+}
+
+/* Architectural 1px hairline border helpers */
+.lp-root .cgpt-grid-line {
+  border-color: rgba(255, 255, 255, 0.085);
+}
+
+/* L-shaped Corner Brackets (┌ ┐ └ ┘) */
+.lp-root .cgpt-brackets {
+  position: relative;
+}
+
+.lp-root .cgpt-brackets::before,
+.lp-root .cgpt-brackets::after {
+  content: '';
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  pointer-events: none;
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.lp-root .cgpt-brackets::before {
+  top: -1px;
+  left: -1px;
+  border-top: 1px solid rgba(255, 255, 255, 0.55);
+  border-left: 1px solid rgba(255, 255, 255, 0.55);
+}
+
+.lp-root .cgpt-brackets::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.55);
+  border-right: 1px solid rgba(255, 255, 255, 0.55);
+}
+
+/* CTA Button subtle prismatic border glow */
+.lp-root .cgpt-cta-btn {
+  position: relative;
+  background: #0D0D12;
+  border: 1px solid rgba(249, 115, 22, 0.55);
+  box-shadow: 0 0 18px -4px rgba(236, 72, 153, 0.3), inset 0 0 12px rgba(99, 102, 241, 0.16);
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-root .cgpt-cta-btn:hover {
+  border-color: #FFFFFF;
+  box-shadow: 0 0 26px -3px rgba(56, 189, 248, 0.45), 0 0 16px -4px rgba(236, 72, 153, 0.45);
+  transform: translateY(-1px);
+}
+
+/* Base interactive surface states */
+.lp-root .lp-interactive {
+  transition-property: transform, opacity, background-color, border-color, color;
+  transition-duration: 300ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-root .lp-interactive:active {
+  transform: scale(0.98);
+}
+
+/* Named typography helpers preserved for LegalPages.jsx compatibility */
 .lp-root .heading-1 {
-  @apply text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight;
+  @apply text-4xl sm:text-5xl lg:text-6xl font-light tracking-tight;
   text-wrap: balance;
 }
 
 .lp-root .heading-2 {
-  @apply text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight;
+  @apply text-3xl sm:text-4xl lg:text-5xl font-light tracking-tight;
   text-wrap: balance;
 }
 
 .lp-root .heading-3 {
-  @apply text-2xl sm:text-4xl font-semibold tracking-tight;
+  @apply text-2xl sm:text-4xl font-light tracking-tight;
   text-wrap: balance;
 }
 
 .lp-root .heading-4 {
-  @apply text-2xl sm:text-3xl font-semibold tracking-tight;
+  @apply text-2xl sm:text-3xl font-normal tracking-tight;
   text-wrap: balance;
 }
 
 .lp-root .heading-5 {
-  @apply text-2xl font-semibold tracking-tight;
+  @apply text-2xl font-normal tracking-tight;
   text-wrap: balance;
 }
 
 .lp-root .heading-6 {
-  @apply text-xl font-semibold tracking-tight;
+  @apply text-xl font-medium tracking-tight;
   text-wrap: balance;
 }
 
@@ -139,79 +232,11 @@
   @apply text-xs font-normal;
 }
 
-/* Base interactive surface states */
-.lp-root .lp-interactive {
-  transition-property: transform, opacity, background-color, border-color, color;
-  transition-duration: 300ms;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.lp-root .lp-interactive:active {
-  transform: scale(0.98);
-}
-
-/* GetLayers Relay Template Utilities */
-.lp-root .relay-lime-glow {
-  box-shadow: 0 0 35px -5px rgba(204, 255, 0, 0.28);
-}
-
-.lp-root .relay-lime-glow-lg {
-  box-shadow: 0 0 60px -10px rgba(204, 255, 0, 0.35);
-}
-
-.lp-root .relay-glass-panel {
-  background: rgba(10, 10, 12, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.lp-root .relay-card {
-  background: #0D0D10;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 1rem;
-  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.lp-root .relay-card:hover {
-  border-color: rgba(204, 255, 0, 0.35);
-  box-shadow: 0 0 25px -5px rgba(204, 255, 0, 0.15);
-}
-
-/* Light Stream animation */
-@keyframes relayLightStream {
-  0% {
-    transform: translateX(-100%);
-    opacity: 0;
-  }
-  20% {
-    opacity: 1;
-  }
-  80% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(300%);
-    opacity: 0;
-  }
-}
-
-.lp-root .animate-light-stream {
-  animation: relayLightStream 3s ease-in-out infinite;
-}
-
-/* Word-by-word tagline reveal transition */
-.lp-root .lp-word {
-  transition-property: opacity;
-  transition-duration: 500ms;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .lp-root .lp-interactive,
-  .lp-root .lp-word {
+  .lp-root .lp-interactive {
     transition-duration: 200ms;
   }
+
   .lp-root .lp-interactive:active {
     transform: none;
   }

@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useWorkflowStore } from '../store/useWorkflowStore';
 import { api } from '../services/api';
-import { Settings, Trash2, RefreshCw, Upload, FileText } from 'lucide-react';
+import { Settings, Trash2, RefreshCw, Upload, FileText, X, Check } from 'lucide-react';
 
 const MAX_PDF_MB = 8;
 
@@ -20,20 +20,30 @@ const OUTPUT_HINTS = {
 };
 
 export function NodeInspector() {
-  const { nodes, selectedNodeId, updateNodeData, deleteNode } = useWorkflowStore();
+  const { nodes, selectedNodeId, setSelectedNodeId, updateNodeData, deleteNode } = useWorkflowStore();
 
   const [pdfUploading, setPdfUploading] = useState(false);
   const [pdfError, setPdfError] = useState('');
 
   const selectedNode = nodes.find((n) => n.id === selectedNodeId);
 
+  const handleClose = () => {
+    setSelectedNodeId(null);
+  };
+
+  useEffect(() => {
+    if (!selectedNode) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setSelectedNodeId(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedNode, setSelectedNodeId]);
+
   if (!selectedNode) {
-    return (
-      <div className="w-72 bg-dark-800/90 border-l border-dark-700/80 p-5 backdrop-blur-md flex flex-col items-center justify-center text-center text-slate-500">
-        <Settings className="w-8 h-8 mb-2 stroke-1 opacity-50" />
-        <p className="text-xs">Select a node on the canvas to inspect &amp; configure properties.</p>
-      </div>
-    );
+    return null;
   }
 
   const { id, type, data } = selectedNode;
@@ -83,37 +93,81 @@ export function NodeInspector() {
   };
 
   return (
-    <div className="w-80 bg-dark-800/90 border-l border-dark-700/80 p-5 flex flex-col gap-5 backdrop-blur-md overflow-y-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-dark-700 pb-3">
-        <div className="flex items-center gap-2">
-          <Settings className="w-4 h-4 text-brand-400" />
-          <h3 className="font-bold text-xs text-white uppercase tracking-wider">Node Configuration</h3>
-        </div>
-        <button
-          onClick={() => deleteNode(id)}
-          className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
-          title="Delete Node"
-        >
-          <Trash2 className="w-4 h-4" />
-        </button>
-      </div>
+    <div
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn"
+      onClick={handleClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Node Configuration"
+    >
+      <div
+        className="w-full max-w-xl max-h-[86vh] bg-[#0D0D12] border border-white/[0.15] flex flex-col shadow-2xl text-white overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          className="h-[2px] w-full shrink-0"
+          style={{
+            background:
+              'linear-gradient(135deg, #6366F1 0%, #38BDF8 28%, #FACC15 55%, #F97316 78%, #EC4899 100%)',
+          }}
+        />
 
-      {/* Basic Meta */}
+        {/* Header */}
+        <div className="px-6 py-4 flex items-center justify-between border-b border-white/[0.085] shrink-0">
+          <div className="flex items-center gap-2.5">
+            <Settings className="w-4 h-4 text-[#38BDF8]" />
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="lp-mono font-medium text-xs text-white uppercase tracking-[0.18em]">
+                  Node Configuration
+                </h3>
+                <span className="lp-mono text-[10px] uppercase px-2 py-0.5 border border-[#38BDF8]/35 bg-[#38BDF8]/10 text-[#38BDF8]">
+                  {type}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => {
+                deleteNode(id);
+                handleClose();
+              }}
+              className="p-1.5 border border-white/[0.1] hover:border-red-400/40 text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+              title="Delete Node"
+              aria-label="Delete Node"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+            <button
+              onClick={handleClose}
+              className="p-1.5 border border-white/[0.1] hover:border-white/30 text-zinc-400 hover:text-white transition-colors"
+              title="Close (Esc)"
+              aria-label="Close Node Configuration"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Scrollable Config Body */}
+        <div className="p-6 flex flex-col gap-5 overflow-y-auto flex-1">
+          {/* Basic Meta */}
       <div className="space-y-3">
         <div>
-          <label className="block text-[11px] font-semibold text-slate-400 mb-1">Node Identifier</label>
+          <label className="block lp-mono text-[10px] uppercase tracking-[0.16em] text-zinc-400 mb-1">Node Identifier</label>
           <input
             type="text"
             value={id}
             disabled
-            className="w-full bg-dark-900 border border-dark-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-400 font-mono"
+            className="w-full bg-[#0B0B10] border border-white/[0.1] px-2.5 py-1.5 text-xs text-zinc-400 font-mono"
           />
           <div className="mt-1.5 flex flex-wrap gap-1">
             {outputFields.map((field) => (
               <span
                 key={field}
-                className="text-[10px] font-mono bg-dark-900/90 text-brand-400 border border-dark-700 px-1.5 py-0.5 rounded select-all"
+                className="text-[10px] font-mono bg-[#0B0B10] text-[#38BDF8] border border-white/[0.12] px-1.5 py-0.5 select-all"
                 title="Copy/reference this output in downstream nodes"
               >
                 {`{{${id}.${field}}}`}
@@ -123,18 +177,18 @@ export function NodeInspector() {
         </div>
 
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 mb-1">Display Title / Label</label>
+          <label className="block lp-mono text-[10px] uppercase tracking-[0.16em] text-zinc-300 mb-1">Display Title / Label</label>
           <input
             type="text"
             value={data.label || ''}
             onChange={(e) => handleChange('label', e.target.value)}
-            className="w-full bg-dark-900 border border-dark-600 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-brand-500 font-medium"
+            className="w-full bg-[#0B0B10] border border-white/[0.14] px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#38BDF8] font-medium"
           />
         </div>
       </div>
 
       {/* Type Specific Fields */}
-      <div className="space-y-4 pt-2 border-t border-dark-700/60">
+      <div className="space-y-4 pt-2 border-t border-white/[0.085]">
         {type === 'text' && (
           <div>
             <label className="block text-[11px] font-semibold text-slate-300 mb-1 flex items-center justify-between">
@@ -644,32 +698,49 @@ export function NodeInspector() {
       </div>
 
       {/* Retry Policy Configuration */}
-      <div className="pt-3 border-t border-dark-700/60 space-y-3">
-        <h4 className="text-[11px] font-bold text-amber-400 flex items-center gap-1.5 uppercase tracking-wider">
+      <div className="pt-3 border-t border-white/[0.085] space-y-3">
+        <h4 className="lp-mono text-[10px] font-medium text-amber-300 flex items-center gap-1.5 uppercase tracking-[0.16em]">
           <RefreshCw className="w-3.5 h-3.5" /> Exponential Retry Backoff
         </h4>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-[10px] text-slate-400 mb-1">Max Retries</label>
+            <label className="block lp-mono text-[10px] text-zinc-400 mb-1">Max Retries</label>
             <input
               type="number"
               min="1"
               max="5"
               value={data.maxRetries || 1}
               onChange={(e) => handleChange('maxRetries', parseInt(e.target.value, 10) || 1)}
-              className="w-full bg-dark-900 border border-dark-700 rounded-lg px-2 py-1 text-xs text-white font-mono"
+              className="w-full bg-[#0B0B10] border border-white/[0.14] px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#38BDF8]"
             />
           </div>
           <div>
-            <label className="block text-[10px] text-slate-400 mb-1">Delay (ms)</label>
+            <label className="block lp-mono text-[10px] text-zinc-400 mb-1">Delay (ms)</label>
             <input
               type="number"
               min="100"
               value={data.retryDelayMs || 1000}
               onChange={(e) => handleChange('retryDelayMs', parseInt(e.target.value, 10) || 1000)}
-              className="w-full bg-dark-900 border border-dark-700 rounded-lg px-2 py-1 text-xs text-white font-mono"
+              className="w-full bg-[#0B0B10] border border-white/[0.14] px-2.5 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-[#38BDF8]"
             />
           </div>
+        </div>
+      </div>
+        </div>
+
+        {/* Modal Footer */}
+        <div className="px-6 py-3.5 border-t border-white/[0.085] bg-[#0B0B10] flex items-center justify-between gap-4 shrink-0">
+          <span className="lp-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500">
+            Changes sync live // Press ESC to close
+          </span>
+          <button
+            type="button"
+            onClick={handleClose}
+            className="px-4 py-2 lp-mono text-[11px] uppercase tracking-[0.16em] bg-[#38BDF8]/15 hover:bg-[#38BDF8]/25 border border-[#38BDF8]/60 text-white inline-flex items-center gap-1.5 transition-colors"
+          >
+            <Check className="w-3.5 h-3.5 text-[#38BDF8]" />
+            Done
+          </button>
         </div>
       </div>
     </div>

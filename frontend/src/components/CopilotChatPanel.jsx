@@ -80,26 +80,34 @@ function Message({ m, isSaving, isSaved, onSaveExample, onRunWorkflow, isExecuti
   };
 
   return (
-    <div className={`flex gap-2 ${isUser ? 'flex-row-reverse' : ''}`}>
-      <div className={`w-6 h-6 rounded-lg shrink-0 flex items-center justify-center ${isUser ? 'bg-brand-600' : m.error ? 'bg-red-500/20' : 'bg-teal-500/20'}`}>
-        {isUser ? <User className="w-3.5 h-3.5 text-white" /> : <Bot className={`w-3.5 h-3.5 ${m.error ? 'text-red-400' : 'text-teal-400'}`} />}
+    <div className={`flex gap-2.5 ${isUser ? 'flex-row-reverse' : ''}`}>
+      <div
+        className={`w-6 h-6 border shrink-0 flex items-center justify-center ${
+          isUser
+            ? 'bg-[#38BDF8]/15 border-[#38BDF8]/50 text-[#38BDF8]'
+            : m.error
+              ? 'bg-red-500/15 border-red-400/40 text-red-400'
+              : 'bg-white/[0.04] border-white/[0.15] text-zinc-200'
+        }`}
+      >
+        {isUser ? <User className="w-3.5 h-3.5" /> : <Bot className="w-3.5 h-3.5" />}
       </div>
       <div className="max-w-[82%] space-y-1.5">
         <div
-          className={`px-3 py-2 rounded-2xl text-xs leading-relaxed whitespace-pre-wrap ${
+          className={`px-3 py-2.5 text-xs leading-relaxed whitespace-pre-wrap border ${
             isUser
-              ? 'bg-brand-600 text-white rounded-tr-sm'
+              ? 'bg-[#38BDF8]/12 border-[#38BDF8]/40 text-white'
               : m.error
-                ? 'bg-red-500/10 border border-red-500/30 text-red-200 rounded-tl-sm'
-                : 'bg-dark-700/80 text-slate-100 rounded-tl-sm'
+                ? 'bg-red-500/10 border-red-500/35 text-red-200'
+                : 'bg-[#0B0B10] border-white/[0.1] text-zinc-100'
           }`}
         >
           {m.content}
         </div>
 
         {m.built && (
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1.5 rounded-xl">
-            <div className="flex items-center gap-1.5 text-[10px] text-emerald-300 font-medium">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-emerald-500/10 border border-emerald-400/35 px-2.5 py-1.5">
+            <div className="flex items-center gap-1.5 text-[10px] font-mono text-emerald-300">
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
               <span>Loaded "{m.built.name}" ({m.built.nodeCount} nodes)</span>
             </div>
@@ -107,7 +115,7 @@ function Message({ m, isSaving, isSaved, onSaveExample, onRunWorkflow, isExecuti
               <button
                 onClick={() => onRunWorkflow(m.built.workflow)}
                 disabled={isExecuting}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[10px] transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 font-mono uppercase text-[10px] transition-colors disabled:opacity-50"
               >
                 <Play className="w-2.5 h-2.5 fill-current" />
                 Run Now
@@ -120,7 +128,7 @@ function Message({ m, isSaving, isSaved, onSaveExample, onRunWorkflow, isExecuti
           <div className="flex items-center gap-1.5">
             <button
               onClick={handleCopy}
-              className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md border border-dark-600 bg-dark-800/70 text-slate-400 hover:text-white transition-colors"
+              className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 border border-white/[0.12] bg-white/[0.02] text-zinc-400 hover:text-white transition-colors"
               title="Copy reply"
             >
               {copied ? <Check className="w-2.5 h-2.5 text-emerald-400" /> : <Copy className="w-2.5 h-2.5" />}
@@ -132,10 +140,10 @@ function Message({ m, isSaving, isSaved, onSaveExample, onRunWorkflow, isExecuti
                 onClick={() => onSaveExample(m.id)}
                 disabled={isSaving || isSaved}
                 title="Save this conversation & workflow to training/custom_copilot_examples.jsonl"
-                className={`inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md border transition-colors ${
+                className={`inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 border transition-colors ${
                   isSaved
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                    : 'border-dark-600 bg-dark-800/70 text-slate-400 hover:text-teal-300 hover:border-teal-500/40'
+                    ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-300'
+                    : 'border-white/[0.12] bg-white/[0.02] text-zinc-400 hover:text-[#38BDF8] hover:border-[#38BDF8]/50'
                 }`}
               >
                 {isSaved ? <Check className="w-2.5 h-2.5" /> : <BookmarkPlus className="w-2.5 h-2.5" />}
@@ -219,17 +227,24 @@ export function CopilotChatPanel() {
   const canvasAware = !isStarterCanvas(nodes);
 
   return (
-    <div className="absolute top-0 right-0 bottom-0 w-96 max-w-full bg-dark-850/95 border-l border-dark-700 backdrop-blur-xl z-40 flex flex-col shadow-2xl">
+    <div className="absolute top-0 right-0 bottom-0 w-96 max-w-full bg-[#0D0D12]/96 border-l border-white/[0.1] backdrop-blur-xl z-40 flex flex-col shadow-2xl text-white">
+      <div
+        className="h-[2px] w-full shrink-0"
+        style={{
+          background:
+            'linear-gradient(135deg, #6366F1 0%, #38BDF8 28%, #FACC15 55%, #F97316 78%, #EC4899 100%)',
+        }}
+      />
       {/* Header */}
-      <div className="px-4 py-2.5 border-b border-dark-700 flex items-center justify-between shrink-0 gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="p-1.5 rounded-lg bg-teal-500/20 shrink-0">
-            <Bot className="w-4 h-4 text-teal-400" />
+      <div className="px-4 py-3 border-b border-white/[0.085] flex items-center justify-between shrink-0 gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="p-1.5 border border-[#38BDF8]/35 bg-[#38BDF8]/10 shrink-0">
+            <Bot className="w-4 h-4 text-[#38BDF8]" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-bold text-white leading-tight flex items-center gap-1.5">
+            <div className="text-xs font-medium text-white leading-tight flex items-center gap-1.5">
               <span>Qwen Copilot</span>
-              <span className="text-[9px] font-mono uppercase px-1.5 py-0.2 rounded bg-teal-500/15 text-teal-300 border border-teal-500/30">
+              <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 bg-[#38BDF8]/10 text-[#38BDF8] border border-[#38BDF8]/30">
                 Trained
               </span>
             </div>
@@ -243,7 +258,7 @@ export function CopilotChatPanel() {
               value={selectedModel || status?.model || ''}
               onChange={(e) => setSelectedModel(e.target.value)}
               title="Switch local Qwen Copilot model"
-              className="bg-dark-900 border border-dark-600 rounded-lg px-1.5 py-1 text-[10px] font-mono text-slate-200 max-w-[115px] focus:outline-none focus:border-teal-500"
+              className="bg-[#0B0B10] border border-white/[0.14] px-1.5 py-1 text-[10px] font-mono text-zinc-200 max-w-[115px] focus:outline-none focus:border-[#38BDF8]"
             >
               {chatModels.map((m) => (
                 <option key={m} value={m}>
@@ -256,32 +271,40 @@ export function CopilotChatPanel() {
             onClick={recheckConnection}
             disabled={isCheckingStatus}
             title="Refresh Qwen connection"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-dark-700 disabled:opacity-50"
+            className="p-1.5 border border-transparent hover:border-white/[0.12] text-zinc-400 hover:text-white hover:bg-white/[0.04] disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isCheckingStatus ? 'animate-spin' : ''}`} />
           </button>
-          <button onClick={resetChat} title="New chat" className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-dark-700">
+          <button
+            onClick={resetChat}
+            title="New chat"
+            className="p-1.5 border border-transparent hover:border-white/[0.12] text-zinc-400 hover:text-white hover:bg-white/[0.04]"
+          >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
-          <button onClick={close} title="Close" className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-dark-700">
+          <button
+            onClick={close}
+            title="Close"
+            className="p-1.5 border border-transparent hover:border-white/[0.12] text-zinc-400 hover:text-white hover:bg-white/[0.04]"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
       </div>
 
       {/* Canvas Context Bar */}
-      <div className="px-3 py-1.5 bg-dark-900/60 border-b border-dark-700/60 flex items-center justify-between text-[10px] text-slate-400 font-mono">
+      <div className="px-3.5 py-2 bg-[#0B0B10] border-b border-white/[0.085] flex items-center justify-between text-[10px] text-zinc-400 font-mono uppercase tracking-[0.14em]">
         <span className="flex items-center gap-1.5">
-          <Sparkles className="w-3 h-3 text-teal-400" />
+          <Sparkles className="w-3 h-3 text-[#38BDF8]" />
           {canvasAware ? `Canvas-aware (${nodes.length} nodes)` : 'Fresh workflow builder'}
         </span>
-        <span>100% local AI</span>
+        <span>100% LOCAL AI</span>
       </div>
 
       <SetupHint status={status} onRetry={recheckConnection} isChecking={isCheckingStatus} />
 
       {/* Messages */}
-      <div ref={listRef} className="flex-1 overflow-y-auto p-3 space-y-3">
+      <div ref={listRef} className="flex-1 overflow-y-auto p-3.5 space-y-3">
         {messages.map((m) => (
           <Message
             key={m.id}
@@ -294,21 +317,21 @@ export function CopilotChatPanel() {
           />
         ))}
         {totalSavedExamples !== null && (
-          <div className="text-[10px] text-center text-teal-400/80 font-mono">
+          <div className="text-[10px] text-center text-[#38BDF8]/80 font-mono">
             {totalSavedExamples} custom Copilot example{totalSavedExamples === 1 ? '' : 's'} queued for training
           </div>
         )}
 
         {messages.length === 1 && !isSending && (
           <div className="pt-1 space-y-1.5">
-            <div className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold px-1">
+            <div className="text-[10px] uppercase tracking-[0.18em] text-zinc-500 font-mono px-1">
               Try asking or building:
             </div>
             {SUGGESTIONS.map((s) => (
               <button
                 key={s}
                 onClick={() => submit(s)}
-                className="w-full text-left text-[11px] text-slate-300 px-3 py-2 rounded-xl bg-dark-800/80 border border-dark-700 hover:border-teal-500/40 hover:text-teal-300 transition-colors"
+                className="w-full text-left text-[11px] text-zinc-300 px-3 py-2.5 bg-[#0B0B10] border border-white/[0.085] hover:border-[#38BDF8]/50 hover:text-white transition-colors"
               >
                 {s}
               </button>
@@ -317,14 +340,14 @@ export function CopilotChatPanel() {
         )}
 
         {isSending && (
-          <div className="flex items-center justify-between gap-2 text-[11px] text-teal-300 bg-teal-500/10 border border-teal-500/20 px-3 py-2 rounded-xl">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[#38BDF8] bg-[#38BDF8]/10 border border-[#38BDF8]/30 px-3 py-2">
             <span className="flex items-center gap-2">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
               Qwen is thinking… ({elapsedSec}s)
             </span>
             <button
               onClick={cancelSending}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-dark-800 hover:bg-dark-700 text-slate-300 hover:text-white text-[10px] border border-dark-600"
+              className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#0D0D12] hover:bg-white/[0.08] text-zinc-300 hover:text-white text-[10px] border border-white/[0.14]"
               title="Stop generating"
             >
               <Square className="w-2.5 h-2.5 fill-current" /> Stop
@@ -334,7 +357,7 @@ export function CopilotChatPanel() {
       </div>
 
       {/* Input */}
-      <div className="p-3 border-t border-dark-700 shrink-0">
+      <div className="p-3 border-t border-white/[0.085] bg-[#0B0B10] shrink-0">
         <div className="flex items-end gap-2">
           <textarea
             rows={2}
@@ -343,12 +366,12 @@ export function CopilotChatPanel() {
             onKeyDown={onKeyDown}
             disabled={isSending}
             placeholder="Ask a question or describe a workflow… (Enter to send)"
-            className="flex-1 resize-none bg-dark-900 border border-dark-600 focus:border-teal-500 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none disabled:opacity-60"
+            className="flex-1 resize-none bg-[#0D0D12] border border-white/[0.14] focus:border-[#38BDF8] px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none disabled:opacity-60"
           />
           <button
             onClick={() => submit(input)}
             disabled={!input.trim() || isSending}
-            className="p-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 disabled:opacity-40 transition-colors"
+            className="p-2.5 bg-[#38BDF8]/15 hover:bg-[#38BDF8]/30 border border-[#38BDF8]/60 text-[#38BDF8] hover:text-white disabled:opacity-40 transition-colors"
             title="Send"
           >
             <Send className="w-4 h-4" />

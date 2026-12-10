@@ -1,91 +1,128 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FlowArrow, GithubLogo } from '@phosphor-icons/react';
+import { Eye, GithubLogo, ArrowUpRight } from '@phosphor-icons/react';
 
-const PRODUCT_LINKS = [
-  { label: 'Simulation', href: '#preview' },
-  { label: 'Architecture', href: '#architecture' },
-  { label: 'Pipeline', href: '#how-it-works' },
-  { label: 'Pricing', href: '#pricing' },
-  { label: 'FAQ', href: '#faq' }
-];
+export const LandingFooter = () => {
+  const year = new Date().getFullYear();
 
-export function LandingFooter() {
   return (
-    <footer className="bg-[#000000] py-16 px-4 sm:px-6 border-t border-white/[0.06] text-white">
-      <div className="max-w-6xl mx-auto space-y-12">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-          <div className="space-y-3 max-w-md">
-            <div className="flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-lg bg-black border border-white/20 text-[#CCFF00] flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(204,255,0,0.25)]">
-                <FlowArrow size={18} weight="bold" aria-hidden="true" />
-              </span>
-              <span className="text-base font-bold text-white tracking-tight">
-                FlowForge <span className="text-[#CCFF00] font-mono text-xs uppercase px-1.5 py-0.5 rounded bg-[#CCFF00]/10 border border-[#CCFF00]/30">Relay</span>
-              </span>
-            </div>
-            <p className="text-xs text-zinc-400 font-normal leading-relaxed">
-              Autonomous DAG workflow orchestration and reasoning pipelines powered locally by Qwen through Ollama.
+    <footer className="relative z-20 bg-[#0D0D12] py-16 lg:pr-20 text-white border-t border-white/[0.085]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 lg:px-10">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-white/[0.085]">
+          <div className="md:col-span-5">
+            <Link to="/" className="inline-flex items-center gap-3 group">
+              <div className="w-9 h-9 rounded-lg cgpt-rainbow-border p-[1.5px]">
+                <div className="w-full h-full rounded-[6px] bg-[#0D0D12] flex items-center justify-center">
+                  <Eye size={18} weight="bold" className="text-white" />
+                </div>
+              </div>
+              <div className="flex flex-col">
+                <span className="font-semibold tracking-tight text-white text-sm leading-none">
+                  FlowForge OS
+                </span>
+                <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/45 mt-1">
+                  Local Qwen Studio
+                </span>
+              </div>
+            </Link>
+
+            <p className="mt-5 text-sm text-white/50 max-w-sm font-light leading-relaxed">
+              Deterministic visual automation powered by Kahn DAG execution, local Qwen 1.7B
+              inference, PDF Vector RAG, and an AES-256 encrypted secrets vault.
             </p>
           </div>
 
-          {/* Status Beacon */}
-          <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[#0D0D10] border border-white/10 w-fit">
-            <span className="flex h-2 w-2 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#CCFF00] opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#CCFF00]" />
-            </span>
-            <span className="text-[11px] font-mono text-zinc-300">
-              All systems operational :: local engine ready
-            </span>
+          <div className="md:col-span-2">
+            <div className="text-[10px] font-mono uppercase tracking-[0.22em] text-white/40 mb-4">
+              Sections
+            </div>
+            <ul className="space-y-2.5 text-sm text-white/65">
+              <li>
+                <a href="#product" className="hover:text-white transition-colors">
+                  Modules
+                </a>
+              </li>
+              <li>
+                <a href="#preview" className="hover:text-white transition-colors">
+                  Studio Preview
+                </a>
+              </li>
+              <li>
+                <a href="#architecture" className="hover:text-white transition-colors">
+                  Architecture
+                </a>
+              </li>
+              <li>
+                <a href="#pricing" className="hover:text-white transition-colors">
+                  Editions
+                </a>
+              </li>
+            </ul>
           </div>
 
-          <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-5">
-            {PRODUCT_LINKS.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                className="text-xs text-zinc-400 hover:text-white transition-colors"
-              >
-                {link.label}
-              </a>
-            ))}
-            <Link
-              to="/login"
-              className="text-xs text-zinc-400 hover:text-white transition-colors"
-            >
-              Sign in
-            </Link>
-          </nav>
+          <div className="md:col-span-2">
+            <div className="text-[10px] font-mono uppercase tracking-[0.22em] text-white/40 mb-4">
+              Platform
+            </div>
+            <ul className="space-y-2.5 text-sm text-white/65">
+              <li>
+                <Link to="/login" className="hover:text-white transition-colors">
+                  Launch Studio
+                </Link>
+              </li>
+              <li>
+                <a href="#nodes" className="hover:text-white transition-colors">
+                  Native Nodes
+                </a>
+              </li>
+              <li>
+                <a href="#faq" className="hover:text-white transition-colors">
+                  Architecture FAQ
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://github.com/sambhavshah0425/Flow_Ai"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+                >
+                  <GithubLogo size={14} />
+                  GitHub
+                  <ArrowUpRight size={12} />
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div className="md:col-span-3">
+            <div className="text-[10px] font-mono uppercase tracking-[0.22em] text-white/40 mb-4">
+              Runtime Status
+            </div>
+            <div className="border border-white/[0.085] bg-white/[0.02] p-4">
+              <div className="flex items-center gap-2.5 text-xs font-mono text-white/80">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                ALL NODES OPERATIONAL
+              </div>
+              <div className="mt-2 text-[11px] font-mono text-white/45">
+                Ollama + Kahn DAG + Vault Ready
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div className="pt-8 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-zinc-500 font-mono">
-          <div className="flex flex-wrap items-center gap-4">
-            <Link to="/privacy" className="hover:text-zinc-300 transition-colors">
+        <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs font-mono text-white/40">
+          <span>© {year} FlowForge OS. Local-First AI Automation.</span>
+          <div className="flex items-center gap-6">
+            <Link to="/privacy" className="hover:text-white transition-colors">
               Privacy Policy
             </Link>
-            <span>·</span>
-            <Link to="/terms" className="hover:text-zinc-300 transition-colors">
+            <Link to="/terms" className="hover:text-white transition-colors">
               Terms of Service
             </Link>
-            <span>·</span>
-            <span>MIT License</span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <a
-              href="https://github.com/sambhavshah0425/Flow_Ai"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="FlowForge OS GitHub repository"
-              className="flex items-center gap-2 text-zinc-400 hover:text-white transition-colors"
-            >
-              <GithubLogo size={16} />
-              <span>GitHub</span>
-            </a>
           </div>
         </div>
       </div>
     </footer>
   );
-}
+};

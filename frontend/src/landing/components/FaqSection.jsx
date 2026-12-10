@@ -1,91 +1,99 @@
 import React, { useState } from 'react';
-import { CaretDown } from '@phosphor-icons/react';
-import { RevealBlock } from './MotionPrimitives';
+import { Plus, Minus } from '@phosphor-icons/react';
+import { CornerBracketBox, RevealBlock } from './MotionPrimitives';
 
 const FAQS = [
   {
-    q: 'Does FlowForge Relay require paid OpenAI, Anthropic, or cloud API keys?',
-    a: 'No. The runtime is 100% cloud-token free. The Local AI node, Qwen Copilot bot, and RAG vector embedding nodes execute through your local Ollama server at $0 per-token cost.'
+    question: 'What models and embedding engines does FlowForge OS support?',
+    answer:
+      'FlowForge OS connects directly to Ollama on localhost:11434. Local Qwen 1.7B powers workflow generation, Copilot chat, and AI Transform nodes, while PDF Vector RAG supports nomic-embed-text and qwen3-embedding:0.6b with an automatic offline lexical fallback when Ollama embeddings are unavailable.',
   },
   {
-    q: 'Which local models work out of the box?',
-    a: 'The engine defaults to qwen3:1.7b for 8 GB RAM machines and supports flowforge-copilot, flowforge-qwen, or qwen3:4b via backend/.env. PDF embeddings default to qwen3-embedding:0.6b with an automatic offline keyword fallback.'
+    question: 'Is there any external cloud dependency or mandatory API key?',
+    answer:
+      'No. FlowForge OS runs 100% locally against your MongoDB instance and Ollama daemon. External REST APIs, webhooks, and SMTP credentials are optional and encrypted per workspace with AES-256-GCM inside the Secrets Vault.',
   },
   {
-    q: 'Can Relay run without MongoDB installed?',
-    a: 'Yes. If MongoDB is unreachable at 127.0.0.1:27017, the server automatically launches in In-Memory mode so you can build, test, and execute DAGs immediately without database setup.'
+    question: 'How does the Kahn DAG workflow runner execute nodes?',
+    answer:
+      'Every visual graph is compiled into a cycle-free Directed Acyclic Graph via Kahn topological sorting. Downstream nodes resolve mustache variables such as {{api_1.data}} or {{ollama_1.response}} deterministically, with exponential retry backoff and sandboxed execution logs.',
   },
   {
-    q: 'How are API keys and SMTP passwords stored securely?',
-    a: 'All secrets are encrypted with AES-256-GCM using random 12-byte initialization vectors and authentication tags. Plaintext values are injected only into server RAM during active workflow execution.'
+    question: 'Can I preview email nodes without configuring real SMTP secrets?',
+    answer:
+      'Yes. Enabling Sandbox Test Mode on any Email node routes dispatches to an Ethereal test inbox and returns a clickable preview URL right inside the execution inspector—no SMTP_HOST or SMTP_PASS secrets required.',
   },
   {
-    q: 'How does the Kahn DAG engine prevent cyclic infinite loops?',
-    a: 'Every workflow is parsed and topologically sorted using Kahn’s algorithm prior to execution. If a loop is detected, it fails immediately with an actionable error. Independent sibling nodes run in parallel.'
+    question: 'Does the new landing redesign alter the Studio workflow builder?',
+    answer:
+      'Not at all. All landing styles and the interactive Three.js robot canvas are strictly scoped under .lp-root. Signing in routes directly to your existing React Flow studio canvas, Secrets Vault, and Qwen Copilot.',
   },
-  {
-    q: 'Can workflows branch based on condition rules and AI reasoning?',
-    a: 'Yes. The Condition node evaluates 15 comparison operators (equals, contains, regex, numeric comparisons) and routes execution down true or false handles while automatically skipping untaken branches.'
-  }
 ];
 
-export function FaqSection() {
-  const [openIdx, setOpenIdx] = useState(0);
+export const FaqSection = () => {
+  const [openIndex, setOpenIndex] = useState(0);
 
   return (
     <section
       id="faq"
-      aria-labelledby="faq-heading"
-      className="bg-[#050507] py-24 px-4 sm:px-6 border-t border-white/[0.06] text-white"
+      className="relative z-20 bg-[#0D0D12]/92 backdrop-blur-sm py-20 sm:py-24 lg:pr-20 border-b border-white/[0.085] text-white"
     >
-      <div className="max-w-4xl mx-auto space-y-12">
-        <RevealBlock className="text-center max-w-2xl mx-auto space-y-4">
-          <p className="text-xs font-mono uppercase tracking-widest text-[#CCFF00]">Knowledge Base</p>
-          <h2 id="faq-heading" className="text-3xl sm:text-5xl font-semibold tracking-tight">
-            Frequently Asked Questions
-          </h2>
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 lg:px-10">
+        <RevealBlock className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14 pb-8 border-b border-white/[0.085]">
+          <div>
+            <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-white/45 mb-3">
+              <span className="w-1.5 h-1.5 bg-[#00F0FF]" />
+              Knowledge Base // FAQ
+            </span>
+            <h2 className="heading-3 text-3xl sm:text-5xl font-medium tracking-[-0.03em] text-white">
+              System Architecture Answers
+            </h2>
+          </div>
+          <p className="text-sm text-white/55 max-w-md font-light leading-relaxed">
+            Technical details on local Qwen inference, Kahn DAG compilation, vector PDF indexing,
+            and AES-256 secret isolation.
+          </p>
         </RevealBlock>
 
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 gap-px bg-white/[0.085] border border-white/[0.085]">
           {FAQS.map((item, idx) => {
-            const isOpen = openIdx === idx;
-            const panelId = `faq-panel-${idx}`;
-            const btnId = `faq-btn-${idx}`;
-
+            const isOpen = openIndex === idx;
             return (
-              <div
-                key={item.q}
-                className={`bg-[#0D0D10] border rounded-2xl overflow-hidden transition-colors ${
-                  isOpen ? 'border-[#CCFF00]/40' : 'border-white/[0.08] hover:border-white/20'
-                }`}
-              >
-                <h3>
+              <div key={item.question} className="bg-[#0D0D12]">
+                <CornerBracketBox active={isOpen} className="p-0">
                   <button
-                    id={btnId}
                     type="button"
                     aria-expanded={isOpen}
-                    aria-controls={panelId}
-                    onClick={() => setOpenIdx(isOpen ? -1 : idx)}
-                    className="w-full text-left p-6 flex items-center justify-between gap-4 transition-colors"
+                    onClick={() => setOpenIndex(isOpen ? -1 : idx)}
+                    className="w-full text-left px-6 py-6 flex items-center justify-between gap-6 hover:bg-white/[0.02] transition-colors"
                   >
-                    <span className={`text-base font-medium tracking-tight ${isOpen ? 'text-[#CCFF00]' : 'text-white'}`}>
-                      {item.q}
-                    </span>
-                    <CaretDown
-                      size={18}
-                      weight="bold"
-                      aria-hidden="true"
-                      className={`text-zinc-500 shrink-0 transition-transform duration-300 ${
-                        isOpen ? 'rotate-180 text-[#CCFF00]' : ''
+                    <div className="flex items-center gap-5 min-w-0">
+                      <span className="font-mono text-xs text-white/35 shrink-0">
+                        0{idx + 1}
+                      </span>
+                      <span className="text-base sm:text-lg font-medium text-white tracking-[-0.01em]">
+                        {item.question}
+                      </span>
+                    </div>
+                    <span
+                      className={`w-8 h-8 border flex items-center justify-center shrink-0 transition-colors ${
+                        isOpen
+                          ? 'border-white/40 bg-white/10 text-white'
+                          : 'border-white/[0.12] text-white/55'
                       }`}
-                    />
+                    >
+                      {isOpen ? <Minus size={14} weight="bold" /> : <Plus size={14} weight="bold" />}
+                    </span>
                   </button>
-                </h3>
-                {isOpen && (
-                  <div id={panelId} role="region" aria-labelledby={btnId} className="px-6 pb-6 text-sm text-zinc-400 leading-relaxed">
-                    <p>{item.a}</p>
-                  </div>
-                )}
+
+                  {isOpen && (
+                    <div className="px-6 pb-6 pt-1 pl-16 sm:pl-[68px] border-t border-white/[0.06]">
+                      <p className="text-sm sm:text-[15px] text-white/65 leading-relaxed max-w-3xl font-light">
+                        {item.answer}
+                      </p>
+                    </div>
+                  )}
+                </CornerBracketBox>
               </div>
             );
           })}
@@ -93,4 +101,4 @@ export function FaqSection() {
       </div>
     </section>
   );
-}
+};

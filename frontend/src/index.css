@@ -51,6 +51,34 @@
   stroke-width: 3;
 }
 
+.lp-root .react-flow__controls {
+  background: #0D0D12;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+}
+
+.lp-root .react-flow__controls-button {
+  background: #0D0D12;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  color: #a1a1aa;
+  fill: currentColor;
+}
+
+.lp-root .react-flow__controls-button:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+}
+
+.lp-root .react-flow__minimap {
+  background-color: #0B0B10;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.lp-root .react-flow__attribution {
+  background: rgba(13, 13, 18, 0.85);
+  color: rgba(255, 255, 255, 0.35);
+}
+
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

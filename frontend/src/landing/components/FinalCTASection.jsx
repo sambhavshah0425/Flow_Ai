@@ -1,60 +1,60 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle, Sparkle } from '@phosphor-icons/react';
-import { RevealBlock } from './MotionPrimitives';
+import { CornerBracketBox, RevealBlock } from './MotionPrimitives';
 
-export function FinalCTASection() {
+export const FinalCTASection = () => {
   return (
     <section
       id="final-cta"
-      aria-labelledby="final-cta-heading"
-      className="bg-[#000000] py-24 px-4 sm:px-6 relative overflow-hidden text-white"
+      className="relative z-20 bg-[#0D0D12]/92 backdrop-blur-sm py-20 sm:py-24 lg:pr-20 border-b border-white/[0.085] text-white overflow-hidden"
     >
-      {/* Background radial lime glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-[#CCFF00]/10 blur-[140px] rounded-full pointer-events-none" />
-
-      <div className="max-w-6xl mx-auto relative z-10">
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 lg:px-10">
         <RevealBlock>
-          <div className="bg-[#0D0D10]/90 border border-white/10 rounded-3xl p-8 sm:p-14 flex flex-col lg:flex-row lg:items-center justify-between gap-8 shadow-2xl">
-            <div className="space-y-4 max-w-2xl">
-              <span className="text-xs font-mono uppercase tracking-widest text-[#CCFF00]">
-                Instant Local Deployment
-              </span>
-              <h2 id="final-cta-heading" className="text-3xl sm:text-5xl font-semibold tracking-tight text-white leading-tight">
-                Deploy your first autonomous workflow in under 2 minutes
-              </h2>
-              <p className="text-sm sm:text-base text-zinc-400 font-normal leading-relaxed">
-                Launch the studio locally under the MIT license. Connect Ollama for private Qwen execution, or test graphs right away in zero-setup In-Memory mode.
-              </p>
+          <div className="cgpt-rainbow-border p-[1px]">
+            <CornerBracketBox active className="bg-[#0D0D12] p-8 sm:p-14 lg:p-16">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                <div className="lg:col-span-8">
+                  <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-white/50 mb-4">
+                    <span className="w-1.5 h-1.5 bg-[#00F0FF]" />
+                    Ready For Deployment // FlowForge OS
+                  </div>
 
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                <span className="inline-flex items-center gap-2 text-xs text-zinc-300">
-                  <CheckCircle size={15} weight="fill" className="text-[#CCFF00]" aria-hidden="true" />
-                  <span>No credit card required</span>
-                </span>
-                <span className="inline-flex items-center gap-2 text-xs text-zinc-300">
-                  <CheckCircle size={15} weight="fill" className="text-[#CCFF00]" aria-hidden="true" />
-                  <span>Zero external AI keys</span>
-                </span>
-                <span className="inline-flex items-center gap-2 text-xs text-zinc-300">
-                  <CheckCircle size={15} weight="fill" className="text-[#CCFF00]" aria-hidden="true" />
-                  <span>MIT licensed codebase</span>
-                </span>
+                  <h2 className="heading-3 text-3xl sm:text-5xl lg:text-6xl font-medium tracking-[-0.035em] text-white leading-[1.04]">
+                    Build Autonomous AI Workflows With Complete Local Control.
+                  </h2>
+
+                  <p className="mt-5 text-sm sm:text-base text-white/60 max-w-2xl font-light leading-relaxed">
+                    Launch the visual Kahn DAG builder, ground answers in PDF Vector RAG, encrypt
+                    credentials in AES-256 Vault, and run local Qwen 1.7B with zero cloud lock-in.
+                  </p>
+                </div>
+
+                <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end justify-end gap-4">
+                  <Link
+                    to="/login"
+                    className="cgpt-cta-btn inline-flex items-center justify-center gap-3 px-7 py-4 text-xs font-mono uppercase tracking-[0.2em]"
+                  >
+                    <span className="flex items-center gap-1" aria-hidden="true">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-300" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8]" />
+                    </span>
+                    LAUNCH STUDIO
+                  </Link>
+
+                  <a
+                    href="https://github.com/sambhavshah0425/Flow_Ai"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 border border-white/[0.14] text-xs font-mono uppercase tracking-[0.18em] text-white/75 hover:text-white hover:border-white/35 transition-colors"
+                  >
+                    VIEW SOURCE REPO ↗
+                  </a>
+                </div>
               </div>
-            </div>
-
-            <div className="shrink-0">
-              <Link
-                to="/login"
-                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-white text-black hover:bg-[#CCFF00] hover:shadow-[0_0_25px_rgba(204,255,0,0.35)] text-sm font-bold transition-all duration-200"
-              >
-                <span>Launch Studio</span>
-                <ArrowRight size={16} weight="bold" />
-              </Link>
-            </div>
+            </CornerBracketBox>
           </div>
         </RevealBlock>
       </div>
     </section>
   );
-}
+};
